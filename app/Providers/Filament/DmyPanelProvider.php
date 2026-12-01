@@ -68,6 +68,8 @@ class DmyPanelProvider extends PanelProvider
                 Widgets\MenuIcons::class,
                 Widgets\StatsOverview::class,
                 Widgets\UserMessages::class,
+                Widgets\VisitStatsOverview::class,
+                Widgets\VisitChart::class,
             ])
             ->middleware([
                 EncryptCookies::class,

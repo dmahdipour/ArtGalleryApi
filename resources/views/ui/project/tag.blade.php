@@ -3,8 +3,8 @@
 
 @section('main-content')
 
-{{-- ======================= GALLERY ========================= --}}
-@include('ui.components.gallery')
+{{-- ======================= Projects ========================= --}}
+@include('ui.components.project-card')
 
 @endsection
 

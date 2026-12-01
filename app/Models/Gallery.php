@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Gallery extends Model
+{
+    protected $fillable = [
+        'title',
+        'slug',
+        'cover_image',
+        'description',
+        'status',
+        'sort_order',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => 'boolean',
+            'sort_order' => 'integer',
+        ];
+    }
+
+    public function projects(): BelongsToMany
+    {
+        return $this->belongsToMany(Project::class)
+            ->withPivot('sort_order')
+            ->withTimestamps()
+            ->orderByPivot('sort_order');
+    }
+
+    public function galleryProjects(): HasMany
+    {
+        return $this->hasMany(GalleryProject::class)
+            ->orderBy('sort_order');
+    }
+}

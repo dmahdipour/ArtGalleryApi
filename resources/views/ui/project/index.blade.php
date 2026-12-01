@@ -7,8 +7,8 @@
 {{-- ======================= FILTERS ========================= --}}
 @include('ui.components.filter')
 
-{{-- ======================= GALLERY ========================= --}}
-@include('ui.components.gallery')
+{{-- ======================= Projects ========================= --}}
+@include('ui.components.project-card')
 
 @endsection
 

@@ -4,9 +4,12 @@ namespace App\Filament\Widgets;
 
 use App\Models\Visit;
 use Filament\Widgets\ChartWidget;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 
 class VisitChart extends ChartWidget
 {
+    use HasWidgetShield;
+    
     protected ?string $heading = 'نمودار آمار بازدید سایت';
 
     protected ?string $description = 'تعداد بازدیدهای ثبت‌شده در بازه زمانی انتخاب‌شده';

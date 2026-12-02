@@ -5,9 +5,12 @@ namespace App\Filament\Widgets;
 use App\Models\Visit;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
+use BezhanSalleh\FilamentShield\Traits\HasWidgetShield;
 
 class VisitStatsOverview extends StatsOverviewWidget
 {
+    use HasWidgetShield;
+
     protected function getStats(): array
     {
         $today = Visit::whereDate('created_at', today())->count();

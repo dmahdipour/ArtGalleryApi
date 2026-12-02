@@ -23,7 +23,7 @@ class LogVisit
         {   
             $user_id= Auth::user()->id;   
         }
-        if (!Str::contains($request->url(), '/dmy')) {
+        if (!Str::contains($request->url(), '/dmy'))
         {
             Visit::create([
                 'ip_address' => $request->ip(),

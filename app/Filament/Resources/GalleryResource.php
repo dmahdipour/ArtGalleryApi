@@ -112,14 +112,12 @@ class GalleryResource extends Resource
                             ->getOptionLabelFromRecordUsing(
                                 fn (Project $record) =>
                                     '<div style="display:flex;align-items:center;gap:10px;">' .
-
                                         ($record->thumbnail
                                             ? '<img src="' .
                                                 e(Storage::disk('public')->url($record->thumbnail)) .
                                                 '" style="width:48px;height:48px;object-fit:cover;border-radius:8px;" />'
                                             : '<div style="width:48px;height:48px;background:#eee;border-radius:8px;display:flex;align-items:center;justify-content:center;">-</div>'
                                         ) .
-
                                         '<div>' .
                                             '<div style="font-weight:600;">' .
                                                 e($record->name_fa) .
@@ -131,10 +129,68 @@ class GalleryResource extends Resource
                                     '</div>'
                             )
                             ->allowHtml()
-                            ->searchable()
                             ->preload()
                             ->required()
                             ->live()
+                            ->searchable()
+                            ->getSearchResultsUsing(function (string $search): array {
+                                return Project::query()
+                                    ->where('status', 1)
+                                    ->where(function (Builder $query) use ($search) {
+                                        $query->where('name_fa', 'like', "%{$search}%")
+                                            ->orWhereHas('member', function (Builder $memberQuery) use ($search) {
+                                                $memberQuery->where('name_fa', 'like', "%{$search}%");
+                                            });
+                                    })
+                                    ->with('member')
+                                    ->limit(50)
+                                    ->get()
+                                    ->mapWithKeys(fn (Project $project) => [
+                                        $project->id => new HtmlString(
+                                            '<div style="display:flex;align-items:center;gap:10px;">' .
+                                                ($project->thumbnail
+                                                    ? '<img src="' .
+                                                        e(Storage::disk('public')->url($project->thumbnail)) .
+                                                        '" style="width:48px;height:48px;object-fit:cover;border-radius:8px;" />'
+                                                    : '<div style="width:48px;height:48px;background:#eee;border-radius:8px;display:flex;align-items:center;justify-content:center;">-</div>'
+                                                ) .
+                                                '<div>' .
+                                                    '<div style="font-weight:600;">' .
+                                                        e($project->name_fa) .
+                                                    '</div>' .
+                                                    '<div style="font-size:12px;opacity:.65;">' .
+                                                        e($project->member?->name_fa ?? 'هنرمند نامشخص') .
+                                                    '</div>' .
+                                                '</div>' .
+                                            '</div>'
+                                        ),
+                                    ])
+                                    ->all();
+                            })
+                            ->getOptionLabelUsing(function ($value): ?HtmlString {
+                                $project = Project::with('member')->find($value);
+
+                                if (!$project) {
+                                    return null;
+                                }
+
+                                return new HtmlString(
+                                    '<div style="display:flex;align-items:center;gap:10px;">' .
+                                        ($project->thumbnail
+                                            ? '<img src="' .
+                                                e(Storage::disk('public')->url($project->thumbnail)) .
+                                                '" style="width:48px;height:48px;object-fit:cover;border-radius:8px;" />'
+                                            : ''
+                                        ) .
+                                        '<div>' .
+                                            '<div style="font-weight:600;">' . e($project->name_fa) . '</div>' .
+                                            '<div style="font-size:12px;opacity:.65;">' .
+                                                e($project->member?->name_fa ?? 'هنرمند نامشخص') .
+                                            '</div>' .
+                                        '</div>' .
+                                    '</div>'
+                                );
+                            })
                     ])
                     ->orderColumn('sort_order')
                     ->reorderable()

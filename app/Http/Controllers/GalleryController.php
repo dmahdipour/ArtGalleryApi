@@ -17,7 +17,7 @@ class GalleryController extends Controller
                     ->with('member'),
             ])
             ->where('status', 1)
-            ->orderBy('sort_order')
+            ->orderBy('sort_order', 'desc')
             ->orderByDesc('created_at')
             ->get();
 

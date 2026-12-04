@@ -21,12 +21,8 @@ class GalleryController extends Controller
             ->orderByDesc('created_at')
             ->get();
 
-        $site_title = Setting::where('name', 'site-title')->value('value')
-            ?? 'سمفونی رنگ';
-
-        $site_describe = Setting::where('name', 'site-describe')->value('value')
-            ?? 'گالری تابلوهای ایران و جهان';
-
+        $site_title = Setting::where('name', 'site-title')->value('value') ?? 'سمفونی رنگ';
+        $site_describe = Setting::where('name', 'site-describe')->value('value') ?? 'گالری تابلوهای ایران و جهان';
         $title = 'گالری‌های ' . $site_title . ' (' . $site_describe . ')';
 
         return view('ui.gallery.index', compact(
@@ -47,9 +43,7 @@ class GalleryController extends Controller
             ->where('status', 1)
             ->firstOrFail();
 
-        $site_title = Setting::where('name', 'site-title')->value('value')
-            ?? 'سمفونی رنگ';
-
+        $site_title = Setting::where('name', 'site-title')->value('value') ?? 'سمفونی رنگ';
         $title = $gallery->title . ' (' . $site_title . ')';
 
         return view('ui.gallery.show', compact(

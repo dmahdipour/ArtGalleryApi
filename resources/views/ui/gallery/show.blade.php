@@ -29,9 +29,8 @@
                 {{-- Slideshow Image --}}
                 <div
                     class="relative flex min-h-[350px] items-center
-                           justify-center overflow-hidden bg-[#10271f]
-                           sm:min-h-[550px] lg:min-h-[650px]"
-                    id="gallery-stage"
+                    justify-center overflow-hidden bg-[#10271f]
+                    sm:min-h-[550px] lg:min-h-[650px]"
                 >
                     @foreach($gallery->projects as $project)
                         <div
@@ -46,12 +45,14 @@
                             @endphp
 
                             @if($image)
-                                <img
-                                    src="{{ asset('storage/' . $image) }}"
-                                    alt="{{ $project->name_fa }}"
-                                    class="max-h-[75vh] max-w-full object-contain select-none"
-                                    draggable="false"
-                                >
+                                <div class="flex h-full w-full items-center justify-center px-2 py-4">
+                                    <img
+                                        src="{{ asset('storage/' . $image) }}"
+                                        alt="{{ $project->name_fa }}"
+                                        class="block h-auto w-auto max-h-[65vh] max-w-full object-contain select-none"
+                                        draggable="false"
+                                    >
+                                </div>
                             @else
                                 <div class="p-10 text-center text-white/50">
                                     تصویری برای این اثر ثبت نشده است.

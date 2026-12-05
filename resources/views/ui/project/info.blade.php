@@ -291,6 +291,10 @@
                             </td>
                         </tr>
                         <tr>
+                            <td>محل</td>
+                            <td class="pr-1">{{$item->location}}</td>
+                        </tr>
+                        <tr>
                             <td>آدرس</td>
                             <td class="pr-1">{{$item->address}}</td>
                         </tr>

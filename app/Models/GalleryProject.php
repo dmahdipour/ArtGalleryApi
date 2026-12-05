@@ -4,9 +4,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class GalleryProject extends Model
 {
+    use LogsActivity;
+
     protected $table = 'gallery_project';
 
     protected $fillable = [
@@ -30,5 +34,13 @@ class GalleryProject extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['gallery_id','project_id','sort_order'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
     }
 }

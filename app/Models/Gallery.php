@@ -5,9 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\Activitylog\Traits\LogsActivity;
+use Spatie\Activitylog\LogOptions;
 
 class Gallery extends Model
 {
+    use LogsActivity;
+
     protected $fillable = [
         'title',
         'slug',
@@ -37,5 +41,13 @@ class Gallery extends Model
     {
         return $this->hasMany(GalleryProject::class)
             ->orderBy('sort_order');
+    }
+
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->logOnly(['title','slug','cover_image','description','status','sort_order'])
+            ->logOnlyDirty()
+            ->dontSubmitEmptyLogs();
     }
 }

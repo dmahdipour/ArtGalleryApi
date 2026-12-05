@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Notifications\VerifyEmail;
 
+
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
@@ -78,9 +79,6 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(MessageRead::class);
     }
 
-    /**
-     * ارسال ایمیل تأیید سفارشی
-     */
     public function sendEmailVerificationNotification(): void
     {
         $this->notify(new VerifyEmail);

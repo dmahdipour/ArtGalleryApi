@@ -39,26 +39,6 @@ class GalleryResource extends Resource
     protected static ?string $pluralModelLabel = 'گالری‌ها';
     protected static ?int $navigationSort = 22;
 
-    public static function canViewAny(): bool
-    {
-        return auth()->check() && auth()->user()->hasRole(1);
-    }
-    public static function canCreate(): bool
-    {
-        return static::canViewAny();
-    }
-    public static function canEdit(Model $record): bool
-    {
-        return static::canViewAny();
-    }
-    public static function canDelete(Model $record): bool
-    {
-        return static::canViewAny();
-    }
-    public static function canDeleteAny(): bool
-    {
-        return static::canViewAny();
-    }
     public static function form(Schema $schema): Schema
     {
         return $schema

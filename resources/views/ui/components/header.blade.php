@@ -62,7 +62,7 @@
                     <span>گالری</span>
                 </a>
                 <a
-                    href="#contact"
+                    href="{{ route('about') }}"
                     class="relative flex flex-col items-center py-3 text-sm transition hover:text-[#b38c3f]"
                 >
                     <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none"
@@ -71,7 +71,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round"
                             d="M12 11v5m0-8h.01"/>
                     </svg>
-                    <span>درباره ما</span>
+                    <span>تماس با ما</span>
                 </a>
 
             </nav>

@@ -6,6 +6,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\GalleryController;
+use App\Http\Controllers\ContactController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home')->middleware('visitlog');
 
@@ -18,5 +19,8 @@ Route::get('/member/', [MemberController::class, 'index'])->name('memberIndex')-
 
 Route::get('/gallery/', [GalleryController::class, 'index'])->name('galleryIndex')->middleware('visitlog');
 Route::get('/gallery/{slug}', [GalleryController::class, 'info'])->name('galleryInfo')->middleware('visitlog');
+
+Route::get('/about', [ContactController::class, 'index'])->name('about')->middleware('visitlog');
+Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
 
 Route::post('/bot', [HomeController::class, 'bot'])->name('bot_post')->middleware('visitlog');

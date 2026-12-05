@@ -57,7 +57,7 @@
             <span class="text-[10px]">گالری</span>
         </a>
 
-        <a href="{{ route('home') }}#about"
+        <a href="{{ route('about') }}"
            class="flex flex-col items-center gap-1 py-2.5">
             <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none"
                  stroke="currentColor" stroke-width="1.7">
@@ -65,7 +65,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round"
                       d="M12 11v5m0-8h.01"/>
             </svg>
-            <span class="text-[10px]">درباره ما</span>
+            <span class="text-[10px]">تماس با ما</span>
         </a>
 
         <a href="/dmy"

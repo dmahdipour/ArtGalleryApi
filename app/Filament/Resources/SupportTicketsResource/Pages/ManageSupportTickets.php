@@ -19,12 +19,10 @@ class ManageSupportTickets extends ManageRecords
             Actions\CreateAction::make()
                 ->label('ایجاد درخواست جدید')
                 ->using(function (array $data): SupportTicket {
-
                     return DB::transaction(function () use ($data) {
-
                         $user = auth()->user();
                         $member = $user->member;
-
+                        $message = trim($data['subject']);
                         $ticket = SupportTicket::create([
                             'user_id' => $user->id,
                             'type' => $data['type'],
@@ -39,7 +37,6 @@ class ManageSupportTickets extends ManageRecords
                             'last_message_at' => now(),
                         ]);
 
-                        // ثبت اولین پیام
                         $ticket->messages()->create([
                             'sender_id' => $user->id,
                             'sender_type' => 'customer',
@@ -48,7 +45,7 @@ class ManageSupportTickets extends ManageRecords
 
                         return $ticket;
                     });
-                }),
+                })
         ];
     }
 }

@@ -13,7 +13,7 @@
             class="hidden rounded-xl bg-[#17352a] px-4 py-3 text-sm text-white shadow-lg transition hover:bg-[#244b3b]"
         >
             <span>🔔</span>
-            فعال‌سازی اعلان‌ها
+            <!-- فعال‌سازی اعلان‌ها -->
         </button>
 
         <button
@@ -22,7 +22,7 @@
             class="hidden rounded-xl border border-[#8d7650] bg-[#f7f5ef] px-4 py-3 text-sm text-[#17352a] shadow-lg transition hover:bg-[#e9e3d5]"
         >
             <span>🔕</span>
-            غیرفعال‌سازی اعلان‌ها
+            <!-- غیرفعال‌سازی اعلان‌ها -->
         </button>
 
         <div

@@ -49,7 +49,7 @@ class ManageProjects extends ManageRecords
 
                             app(WebPushService::class)->sendToAll(
                                 'تابلوی جدید در سمفونی رنگ',
-                                $record->name_fa,
+                                'تابلوی «' . $record->name_fa . '» توسط «' . $record->member->name_fa . '» در سایت سمفونی رنگ افزوده شد. برای مشاهده روی اعلان کلیک کنید.',
                                 url('/project/' . $record->uuid)
                             );
 

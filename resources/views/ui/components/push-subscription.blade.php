@@ -129,14 +129,7 @@
             }
 
             async function getCurrentSubscription() {
-                if (!registration) {
-                    if (!window.samfonyServiceWorkerRegistration) {
-                        throw new Error('ثبت Service Worker انجام نشده است.');
-                    }
-
-                    registration = await window.samfonyServiceWorkerRegistration;
-                    registration = await navigator.serviceWorker.ready;
-                }
+                registration = await navigator.serviceWorker.ready;
 
                 return registration.pushManager.getSubscription();
             }
@@ -175,11 +168,6 @@
                 }
 
                 try {
-                    if (!window.samfonyServiceWorkerRegistration) {
-                        throw new Error('ثبت Service Worker انجام نشده است.');
-                    }
-
-                    registration = await window.samfonyServiceWorkerRegistration;
                     registration = await navigator.serviceWorker.ready;
 
                     const subscription =

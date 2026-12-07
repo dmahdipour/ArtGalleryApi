@@ -34,7 +34,7 @@
         window.samfonyServiceWorkerRegistration = null;
         if ('serviceWorker' in navigator) {
             window.samfonyServiceWorkerRegistration =
-                navigator.serviceWorker.register('/sw.js', {
+                navigator.serviceWorker.register('/sw.js?version=2', {
                     scope: '/',
                     updateViaCache: 'none',
                 }).then((registration) => {

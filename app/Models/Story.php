@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Observers\StoryObserver;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+#[ObservedBy([StoryObserver::class])]
 class Story extends Model
 {
     protected $fillable = [

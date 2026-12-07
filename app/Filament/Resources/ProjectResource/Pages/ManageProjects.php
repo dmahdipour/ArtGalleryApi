@@ -4,11 +4,9 @@ namespace App\Filament\Resources\ProjectResource\Pages;
 
 use App\Filament\Resources\ProjectResource;
 use App\Services\MeliPayamakService;
-use App\Models\Project;
+use App\Services\WebPushService;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ManageRecords;
-use Illuminate\Support\Facades\Storage;
-use Intervention\Image\Laravel\Facades\Image;
 
 class ManageProjects extends ManageRecords
 {
@@ -31,8 +29,20 @@ class ManageProjects extends ManageRecords
                             config('services.melipayamak.body_ids.new_project')
                         );
                     } catch (\Throwable $e) {
-                        // خطای SMS نباید باعث شکست ثبت اثر شود
                         report($e);
+                    }
+
+                    // ارسال اعلان پوش در صورت فعال بودن تابلو
+                    if ((bool) $record->status) {
+                        try {
+                            app(WebPushService::class)->sendToAll(
+                                'تابلوی جدید در سمفونی رنگ',
+                                $record->name_fa,
+                                url('/project/' . $record->uuid)
+                            );
+                        } catch (\Throwable $e) {
+                            report($e);
+                        }
                     }
                 }),
         ];

@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use App\Observers\ProjectObserver;
-use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
@@ -14,7 +12,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Laravel\Facades\Image;
 
-#[ObservedBy([ProjectObserver::class])]
+
 class Project extends Model
 {
     use LogsActivity, HasUuids;

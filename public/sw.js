@@ -1,4 +1,4 @@
-const CACHE_NAME = 'samfonyrang-v1';
+const CACHE_NAME = 'samfonyrang-v2';
 
 const STATIC_ASSETS = [
     '/offline.html',

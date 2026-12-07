@@ -299,6 +299,7 @@
                 }
             });
 
+            showSubscribeButton();
             initialize();
         })();
     </script>

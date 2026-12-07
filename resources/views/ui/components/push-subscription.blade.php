@@ -200,13 +200,11 @@
                         );
                     }
                 } catch (error) {
-                    console.error(
-                        'Push initialization error:',
-                        error
-                    );
+                    console.error('Push initialization error:', error);
 
                     showStatus(
-                        'امکان بررسی وضعیت اعلان‌ها وجود ندارد.'
+                        'خطا در بررسی اعلان‌ها: ' +
+                        (error.message || String(error))
                     );
                 }
             }

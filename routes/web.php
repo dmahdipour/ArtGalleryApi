@@ -7,6 +7,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\ContactController;
+use App\Http\Controllers\PushSubscriptionController;
 
 Route::get('/', [HomeController::class, 'index'])->name('home')->middleware('visitlog');
 
@@ -22,5 +23,8 @@ Route::get('/gallery/{slug}', [GalleryController::class, 'info'])->name('gallery
 
 Route::get('/about', [ContactController::class, 'index'])->name('about')->middleware('visitlog');
 Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+
+Route::post('/push-subscriptions', [PushSubscriptionController::class,'store',])->name('push.subscribe');
+Route::delete('/push-subscriptions', [PushSubscriptionController::class,'destroy',])->name('push.unsubscribe');
 
 Route::post('/bot', [HomeController::class, 'bot'])->name('bot_post')->middleware('visitlog');

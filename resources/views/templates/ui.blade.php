@@ -30,6 +30,9 @@
     {{-- ======================= FOOTER ========================= --}}
     @include('ui.components.footer')
 
+    {{-- ================= PUSH NOTIFICATIONS =================== --}}
+    @include('ui.components.push-subscription')
+
     @section('page-js')
     @show 
 

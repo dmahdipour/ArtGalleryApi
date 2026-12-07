@@ -31,16 +31,25 @@
     @show 
 
     <script>
+        window.samfonyServiceWorkerRegistration = null;
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js')
-                    .catch((error) => {
-                        console.error(
-                            'Service Worker registration failed:',
-                            error
-                        );
-                    });
-            });
+            window.samfonyServiceWorkerRegistration =
+                navigator.serviceWorker.register('/sw.js', {
+                    scope: '/',
+                    updateViaCache: 'none',
+                }).then((registration) => {
+                    console.log(
+                        'Service Worker registered:',
+                        registration.scope
+                    );
+                    return registration;
+                }).catch((error) => {
+                    console.error(
+                        'Service Worker registration failed:',
+                        error
+                    );
+                    throw error;
+                });
         }
     </script>
 </body>

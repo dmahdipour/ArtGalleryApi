@@ -130,6 +130,11 @@
 
             async function getCurrentSubscription() {
                 if (!registration) {
+                    if (!window.samfonyServiceWorkerRegistration) {
+                        throw new Error('ثبت Service Worker انجام نشده است.');
+                    }
+
+                    registration = await window.samfonyServiceWorkerRegistration;
                     registration = await navigator.serviceWorker.ready;
                 }
 
@@ -170,6 +175,11 @@
                 }
 
                 try {
+                    if (!window.samfonyServiceWorkerRegistration) {
+                        throw new Error('ثبت Service Worker انجام نشده است.');
+                    }
+
+                    registration = await window.samfonyServiceWorkerRegistration;
                     registration = await navigator.serviceWorker.ready;
 
                     const subscription =
@@ -224,6 +234,11 @@
 
                     showStatus('در حال اتصال به سرویس اعلان‌ها...');
 
+                    if (!window.samfonyServiceWorkerRegistration) {
+                        throw new Error('ثبت Service Worker انجام نشده است.');
+                    }
+
+                    registration = await window.samfonyServiceWorkerRegistration;
                     registration = await navigator.serviceWorker.ready;
 
                     let subscription =

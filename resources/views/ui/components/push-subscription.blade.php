@@ -203,23 +203,26 @@
 
             subscribeButton.addEventListener('click', async () => {
                 subscribeButton.disabled = true;
-                hideStatus();
+                showStatus('در حال بررسی مجوز اعلان‌ها...');
 
                 try {
                     if (Notification.permission === 'denied') {
                         throw new Error(
-                            'اجازه اعلان‌ها در مرورگر مسدود شده است. ابتدا آن را از تنظیمات مرورگر فعال کنید.'
+                            'اجازه اعلان‌ها در تنظیمات Chrome مسدود شده است.'
                         );
                     }
 
-                    const permission =
-                        await Notification.requestPermission();
+                    showStatus('در حال دریافت مجوز نمایش اعلان‌ها...');
+
+                    const permission = await Notification.requestPermission();
 
                     if (permission !== 'granted') {
                         throw new Error(
-                            'اجازه نمایش اعلان‌ها داده نشد.'
+                            'اجازه نمایش اعلان‌ها داده نشد. وضعیت: ' + permission
                         );
                     }
+
+                    showStatus('در حال اتصال به سرویس اعلان‌ها...');
 
                     registration = await navigator.serviceWorker.ready;
 
@@ -227,31 +230,32 @@
                         await registration.pushManager.getSubscription();
 
                     if (!subscription) {
+                        showStatus('در حال ثبت اشتراک دستگاه...');
+
                         subscription =
                             await registration.pushManager.subscribe({
                                 userVisibleOnly: true,
-
                                 applicationServerKey:
                                     urlBase64ToUint8Array(publicKey),
                             });
                     }
 
+                    showStatus('در حال ذخیره اشتراک در سرور...');
+
                     await saveSubscription(subscription);
 
                     showUnsubscribeButton();
 
-                    showStatus(
-                        'اعلان‌های سمفونی رنگ با موفقیت فعال شدند.'
-                    );
+                    showStatus('اعلان‌های سمفونی رنگ با موفقیت فعال شدند.');
+
                 } catch (error) {
-                    console.error(
-                        'Push subscription error:',
-                        error
-                    );
+                    console.error('Push subscription error:', error);
 
                     showStatus(
-                        error.message || 'فعال‌سازی اعلان‌ها ناموفق بود.'
+                        'خطا در فعال‌سازی: ' +
+                        (error.message || 'خطای نامشخص')
                     );
+
                 } finally {
                     subscribeButton.disabled = false;
                 }

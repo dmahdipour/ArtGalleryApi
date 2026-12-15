@@ -25,7 +25,7 @@
                 </p>
                 <span class="text-gold text-1xl">✦</span>
             </div>
-            <div class="grid lg:grid-cols-2 mx-10 mt-4 gap-10">
+            <div class="grid mx-10 mt-4 gap-10">
                 @if($item->about_project)
                 <div>
                     <p class="text-sm leading-8 text-gray-700 text-justify pr-5">

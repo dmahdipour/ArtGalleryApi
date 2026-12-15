@@ -25,10 +25,8 @@ return new class extends Migration
             $table->string('height');
             $table->string('width');
             $table->string('year');
-            $table->text('member_description')->nullable();
             $table->string('description')->nullable();
             $table->text('about_project')->nullable();
-            $table->string('signature')->nullable();
             $table->string('theme')->nullable();
             $table->boolean('status')->default(true);
             $table->timestamps();

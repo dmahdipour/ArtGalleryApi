@@ -28,21 +28,8 @@
             <div class="grid lg:grid-cols-2 mx-10 mt-4 gap-10">
                 @if($item->about_project)
                 <div>
-                    <h3 class="font-bold text-xl text-green-950 mb-5">
-                        <span class="text-[#cbb982]">✦</span> درباره {{$item->name_fa}} 
-                    </h3>
                     <p class="text-sm leading-8 text-gray-700 text-justify pr-5">
                         {{$item->about_project}}
-                    </p>
-                </div>
-                @endif
-                @if($item->member_description)
-                <div>
-                    <h3 class="text-xl font-bold text-green-950 mb-5">
-                        <span class="text-[#cbb982]">✦</span> بیانیه هنرمند 
-                    </h3>
-                    <p class="text-sm leading-8 text-gray-700 text-justify pr-5">
-                        {{$item->member_description}}
                     </p>
                 </div>
                 @endif
@@ -307,9 +294,6 @@
                     <div> هیچ اطلاعات فروش در دسترس نیست. </div>
                     @endif
                 </div>
-            </div>
-            <div class="font-nastaliq text-3xl text-center text-gold leading-14 pt-10">
-               {{$item->theme}}
             </div>
         </div>
     </div>

@@ -19,8 +19,7 @@ class Project extends Model
 
     protected $fillable = [
         'uuid', 'member_id', 'name_fa', 'name_en', 'technique_id', 'style_id', 'subject_id',
-        'image', 'thumbnail', 'height', 'width', 'year', 'artist_description', 'description',
-        'about', 'signature', 'status', 'theme',
+        'image', 'thumbnail', 'height', 'width', 'year', 'description', 'about', 'status', 'theme',
         'price', 'available', 'location', 'address', 'phone', 'sell_description'
     ];
 
@@ -66,8 +65,7 @@ class Project extends Model
         return LogOptions::defaults()
             ->logOnly([
                 'uuid', 'member_id', 'name_fa', 'name_en', 'technique_id', 'style_id', 'subject_id',
-                'image', 'thumbnail', 'height', 'width', 'year', 'artist_description', 'description',
-                'about', 'signature', 'status', 'theme',
+                'image', 'thumbnail', 'height', 'width', 'year', 'description', 'about', 'status', 'theme',
                 'price', 'available', 'location', 'address', 'phone', 'sell_description'
             ])
             ->logOnlyDirty()

@@ -72,19 +72,19 @@ class ProjectResource extends Resource
                                     ->label('نام انگلیسی اثر')
                                     ->required(),
                                 Select::make('technique_id')
-                                    ->label('تکنیک')
+                                    ->label('تکنیک (اگر در لیست نبود، با پشتیبانی در ارتباط باشید)')
                                     ->relationship('technique', 'name_fa')
                                     ->preload()
                                     ->searchable()
                                     ->required(),
                                 Select::make('style_id')
-                                    ->label('سبک')
+                                    ->label('سبک (اگر در لیست نبود، با پشتیبانی در ارتباط باشید)')
                                     ->relationship('style', 'name_fa')
                                     ->preload()
                                     ->searchable()
                                     ->required(),
                                 Select::make('subject_id')
-                                    ->label('موضوع')
+                                    ->label('موضوع (اگر در لیست نبود، با پشتیبانی در ارتباط باشید)')
                                     ->relationship('subject', 'name_fa')
                                     ->preload()
                                     ->searchable()
@@ -93,45 +93,30 @@ class ProjectResource extends Resource
                                     ->label('سال')
                                     ->required(),
                                 TextInput::make('height')
-                                    ->label('طول')
+                                    ->label('طول (به سانتی متر)')
                                     ->required(),
                                 TextInput::make('width')
-                                    ->label('عرض')
+                                    ->label('عرض (به سانتی متر)')
                                     ->required(),
+                                Textarea::make('about_project')
+                                    ->label('در مورد اثر')
+                                    ->columnSpanFull(),
+                                Textarea::make('description')
+                                    ->label('توصیف مختصر')
+                                    ->columnSpanFull(),
                                 Toggle::make('status')
                                     ->label('نمایش اثر')
                                     ->required(),
-                            ])
-                            ->columns(2),
-                        Tab::make('تکمیلی')
-                            ->icon('heroicon-o-document-text')
-                            ->schema([
-                                Textarea::make('member_description')
-                                    ->label('بیانیه ویا توصیف هنرمند از اثر')
-                                    ->columnSpanFull(),
-                                Textarea::make('description')
-                                    ->label('توصیف یک سطری (زیر اسم انگلیسی هنرمند)')
-                                    ->columnSpanFull(),
-                                Textarea::make('about_project')
-                                    ->label('در مورد موضوع اثر')
-                                    ->columnSpanFull(),
-                                FileUpload::make('signature')
-                                    ->label('امضای خاص اثر')
-                                    ->image()
-                                    ->disk('public')
-                                    ->directory('images/signatures'),
-                                TextInput::make('theme')
-                                    ->label('جمله حکیمانه'),
                             ])
                             ->columns(2),
                         Tab::make('فروش')
                             ->icon('heroicon-o-shopping-bag')
                             ->schema([
                                 TextInput::make('price')
-                                    ->label('قیمت')
+                                    ->label('قیمت (به تومان)')
                                     ->numeric(),
                                 TextInput::make('location')
-                                    ->label('محل'),
+                                    ->label('نام محلی که تابلو در آنجاست'),
                                 TextInput::make('address')
                                     ->label('آدرس'),
                                 TextInput::make('phone')

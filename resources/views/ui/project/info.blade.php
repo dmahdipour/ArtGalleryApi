@@ -25,7 +25,7 @@
                 </p>
                 <span class="text-gold text-1xl">✦</span>
             </div>
-            <div class="grid mx-10">
+            <div class="grid mx-10 self-start">
                 <div>
                     <p class="text-sm leading-8 text-gray-700 text-justify pr-5">
                         {{$item->about_project}}

@@ -25,13 +25,20 @@
                 </p>
                 <span class="text-gold text-1xl">✦</span>
             </div>
-            <div class="grid mx-10 self-start mt-0">
+
+            {{-- Instagram-style likes and comment counts stay below the artist information. --}}
+            @include('ui.project.partials.interactions', ['item' => $item, 'comments' => $comments])
+
+            <div class="grid mx-10 self-start">
                 <div>
-                    <p class="text-sm lg:text-lg lg:leading-12 leading-8 text-gray-700 text-justify pr-5">
+                    <p class="text-sm leading-8 text-gray-700 text-justify pr-5">
                         {{$item->about_project}}
                     </p>
                 </div>
             </div>
+
+            {{-- Comment composer and discussion appear after the artwork description. --}}
+            @include('ui.project.partials.comments', ['item' => $item, 'comments' => $comments])
         </div>
 
         <!-- Share Button -->
@@ -295,6 +302,7 @@
             </div>
         </div>
     </div>
+
 
     {{-- Share Artwork --}}
     <div class="mx-10 my-8 flex justify-center">

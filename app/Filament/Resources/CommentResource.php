@@ -3,26 +3,18 @@
 namespace App\Filament\Resources;
 
 use App\Filament\Resources\CommentResource\Pages\ManageComments;
-use App\Filament\Resources\CommentResource\Pages;
-use App\Filament\Resources\CommentResource\RelationManagers;
 use App\Models\Comment;
 use BackedEnum;
 use UnitEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-
+use Illuminate\Database\Eloquent\Builder;
 
 class CommentResource extends Resource
 {
@@ -33,67 +25,64 @@ class CommentResource extends Resource
     protected static ?string $pluralModelLabel = 'نظرات';
     protected static ?int $navigationSort = 29;
 
+    protected static function isAdmin(): bool
+    {
+        return auth()->check() && auth()->user()->hasRole(1);
+    }
+
+    public static function canViewAny(): bool
+    {
+        return static::isAdmin();
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canEdit($record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete($record): bool
+    {
+        return static::isAdmin();
+    }
+
+    public static function canDeleteAny(): bool
+    {
+        return static::isAdmin();
+    }
 
     public static function form(Schema $schema): Schema
     {
-        return $schema
-            ->components([
-                Select::make('parent_id')
-                    ->placeholder('بدون والد (کامنت اصلی)')
-                    ->relationship('parent', 'id'),
-                Select::make('project_id')
-                    ->relationship('project', 'name_fa')
-                    ->required(),
-                TextInput::make('name')
-                    ->required(),
-                TextInput::make('contact')
-                    ->required(),
-                Textarea::make('content')
-                    ->required()
-                    ->columnSpanFull(),
-                Toggle::make('is_published')
-                    ->required(),
-                Toggle::make('is_read')
-                    ->required(),
-            ]);
+        return $schema->components([]);
     }
 
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['project', 'user.member', 'parent']))
             ->columns([
-                TextColumn::make('parent_id')
-                    ->numeric()
-                    ->sortable(),
-                TextColumn::make('project.name_fa')
-                    ->searchable(),
-                TextColumn::make('name')
-                    ->searchable(),
-                TextColumn::make('contact')
-                    ->searchable(),
-                IconColumn::make('is_published')
-                    ->boolean(),
-                IconColumn::make('is_read')
-                    ->boolean(),
-                TextColumn::make('created_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('updated_at')
-                    ->dateTime()
-                    ->sortable()
-                    ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('id')->label('شناسه')->sortable(),
+                TextColumn::make('project.name_fa')->label('تابلو')->searchable(),
+                TextColumn::make('display_name')->label('نویسنده')->searchable(query: function (Builder $query, string $search): Builder {
+                    return $query->whereHas('user', fn (Builder $userQuery) => $userQuery->where('name', 'like', "%{$search}%")
+                        ->orWhereHas('member', fn (Builder $memberQuery) => $memberQuery->where('name_fa', 'like', "%{$search}%")))
+                        ->orWhere('name', 'like', "%{$search}%");
+                }),
+                TextColumn::make('content')->label('متن نظر')->limit(90)->wrap(),
+                TextColumn::make('parent_id')->label('پاسخ به')->placeholder('نظر اصلی'),
+                TextColumn::make('created_at')->label('تاریخ ثبت')->dateTime('Y/m/d H:i')->sortable(),
             ])
-            ->filters([
-                //
-            ])
+            ->defaultSort('created_at', 'desc')
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()->label('حذف نظر')->requiresConfirmation(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()->label('حذف موارد انتخاب‌شده')->requiresConfirmation(),
                 ]),
             ]);
     }

@@ -118,10 +118,19 @@ class ProjectController extends Controller
         if (!$request->uuid) {
             return redirect()->route('projectIndex')->with('error', 'هیچ آی دی برای پروژه وارد نشده است.');
         }
-        $item = Project::where('uuid', $request->uuid)->where('status', 1)->first();
+        $item = Project::query()
+            ->with(['member.user'])
+            ->where('uuid', $request->uuid)
+            ->where('status', 1)
+            ->first();
         if($item)   
         {
             $member = Member::find($item->member_id);
+            $comments = $item->comments()
+                ->whereNull('parent_id')
+                ->with(['user.member', 'replies'])
+                ->latest()
+                ->get();
             if ($member->signature) {
                 $item->signature = $member->signature;
             }
@@ -132,7 +141,8 @@ class ProjectController extends Controller
 
             return view('ui.project.info', compact(
                 'item',
-                'title'
+                'title',
+                'comments'
             ));
         }
         return redirect()->route('projectIndex')->with('error', 'چنین پروژه ای وجود ندارد.');        

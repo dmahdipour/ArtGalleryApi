@@ -1,42 +1,65 @@
 <?php
 
 namespace App\Models;
+
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Spatie\Activitylog\Traits\LogsActivity;
 use Spatie\Activitylog\LogOptions;
+use Spatie\Activitylog\Traits\LogsActivity;
 
 class Comment extends Model
 {
     use LogsActivity;
 
-    protected $fillable=['project_id', 'parent_id', 'name', 'contact', 'sender_name', 'content', 'is_published', 'is_read'];
+    protected $fillable = [
+        'project_id', 'user_id', 'parent_id', 'name', 'contact',
+        'sender_name', 'content', 'mention_ids', 'is_published', 'is_read',
+    ];
 
+    protected function casts(): array
+    {
+        return [
+            'mention_ids' => 'array',
+            'is_published' => 'boolean',
+            'is_read' => 'boolean',
+        ];
+    }
 
-    public function project():BelongsTo
+    public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
     }
 
-    // کامنت‌های فرزند
-    public function replies()
+    public function user(): BelongsTo
     {
-        return $this->hasMany(Comment::class, 'parent_id')->with('replies');
+        return $this->belongsTo(User::class);
     }
 
-    // کامنت والد
-    public function parent()
+    public function parent(): BelongsTo
     {
-        return $this->belongsTo(Comment::class, 'parent_id');
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function replies(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_id')
+            ->with(['user.member', 'replies']);
     }
 
     public function getActivitylogOptions(): LogOptions
     {
         return LogOptions::defaults()
-            ->logOnly(['name', 'parent_id', 'contact', 'sender_name', 'content', 'is_published', 'is_read'])
+            ->logOnly(['project_id', 'user_id', 'parent_id', 'content', 'mention_ids'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
+    }
+
+    public function getDisplayNameAttribute(): string
+    {
+        return $this->user?->member?->name_fa
+            ?: $this->user?->name
+            ?: $this->name
+            ?: 'کاربر';
     }
 }

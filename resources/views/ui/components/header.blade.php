@@ -1,4 +1,17 @@
 <header class="sticky top-0 z-50 border-b border-[#e3dfd5] bg-[#faf9f5]/95 backdrop-blur-sm">
+    @php
+        $user = auth()->guard('web')->user();
+
+        $logoSetting = \App\Models\Setting::query()
+            ->where('name', 'logo')
+            ->first();
+        $site_logo = $logoSetting?->file_path ?: 'images/logo.png';
+
+        $titleSetting = \App\Models\Setting::query()
+            ->where('name', 'site-title')
+            ->first();
+        $site_title = $titleSetting?->value ?: 'سمفونی رنگ';
+    @endphp
     <div class="mx-auto max-w-[1500px] px-5 sm:px-8">
         <div class="flex h-[90px] items-center justify-between">
             {{-- Logo --}}
@@ -6,16 +19,9 @@
                 href="{{ route('home') }}"
                 class="shrink-0 flex items-center absolute left-1/2 -translate-x-1/2 lg:static lg:translate-x-0"
             >
-                @php
-                use App\Models\Setting;
-                $site_logo = Setting::where('name', 'logo')->first()->file_path ?? '/images/logo.png';
-                @endphp
-                <img src="/storage/{{ $site_logo }}" class="w-16 h-16" />
+                <img src="{{ \Illuminate\Support\Str::startsWith($site_logo, ['http://', 'https://', '/']) ? $site_logo : '/storage/' . $site_logo }}" class="w-16 h-16" alt="لوگوی سمفونی رنگ" />
                 <span class="text-lg font-bold tracking-[0.08em] text-[#17352a] mr-1">
-                    @php
-                    $site_title = Setting::where('name', 'site-title')->first()->value ?? 'سمفونی رنگ';
-                    echo $site_title;
-                    @endphp
+                    {{ $site_title }}
                 </span>
             </a>
 
@@ -101,11 +107,29 @@
                 </button> -->
 
 
-                {{-- Login --}}
-                @php
-                    $user = auth()->guard('web')->user();
-                @endphp
+                {{-- Notifications --}}
+                @if($user)
+                    <div class="relative" id="site-notifications">
+                        <button type="button" id="notification-bell" aria-label="اعلان‌ها" aria-expanded="false"
+                            class="relative flex h-11 w-11 items-center justify-center rounded-full border border-[#ded8cb] bg-white text-[#17352a] transition hover:border-[#b99959]">
+                            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+                            </svg>
+                            <span id="notification-unread-dot" class="absolute right-2 top-2 hidden h-2.5 w-2.5 rounded-full border-2 border-white bg-red-600"></span>
+                        </button>
+                        <div id="notification-dropdown" class="absolute left-0 top-14 z-[70] hidden w-[min(90vw,380px)] overflow-hidden rounded-2xl border border-[#e3dfd5] bg-white text-right shadow-xl">
+                            <div class="flex items-center justify-between border-b border-[#eee9df] px-4 py-3">
+                                <strong class="text-sm text-[#17352a]">اعلان‌ها</strong>
+                                <button type="button" id="notification-mark-all" class="text-xs text-[#8d7650] hover:underline">خواندن همه</button>
+                            </div>
+                            <div id="notification-list" class="max-h-[420px] overflow-y-auto">
+                                <p class="p-5 text-center text-sm text-[#8b806d]">در حال دریافت اعلان‌ها...</p>
+                            </div>
+                        </div>
+                    </div>
+                @endif
 
+                {{-- Login --}}
                 @if($user)
                     <div class="hidden sm:block">
                         <p>
@@ -140,4 +164,75 @@
             </div>
         </div>
     </div>
+    @if($user)
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const bell = document.getElementById('notification-bell');
+        const dropdown = document.getElementById('notification-dropdown');
+        const list = document.getElementById('notification-list');
+        const dot = document.getElementById('notification-unread-dot');
+        const csrf = @json(csrf_token());
+        if (!bell || !dropdown || !list) return;
+
+        const updateBadge = count => dot.classList.toggle('hidden', Number(count) < 1);
+        const loadNotifications = async () => {
+            try {
+                const response = await fetch(@json(route('notifications.index')), { headers: { 'Accept': 'application/json' } });
+                if (!response.ok) throw new Error('Unable to load notifications');
+                const result = await response.json();
+                updateBadge(result.unread_count);
+                list.innerHTML = '';
+                if (!result.notifications.length) {
+                    list.innerHTML = '<p class="p-5 text-center text-sm text-[#8b806d]">اعلان جدیدی ندارید.</p>';
+                    return;
+                }
+                result.notifications.forEach(notification => {
+                    const data = notification.data || {};
+                    const link = document.createElement('a');
+                    link.href = data.url || '#';
+                    link.className = `block border-b border-[#f0ece4] px-4 py-3 transition hover:bg-[#faf9f5] ${notification.read_at ? '' : 'bg-[#fbf8ef]'}`;
+                    const message = document.createElement('p');
+                    message.className = 'text-sm leading-6 text-[#39372f]';
+                    message.textContent = data.message || 'اعلان جدید';
+                    const date = document.createElement('span');
+                    date.className = 'mt-1 block text-xs text-[#9a917f]';
+                    date.textContent = notification.created_at || '';
+                    link.append(message, date);
+                    link.addEventListener('click', async event => {
+                        if (notification.read_at) return;
+                        event.preventDefault();
+                        const readUrl = @json(route('notifications.read', '__ID__')).replace('__ID__', notification.id);
+                        await fetch(readUrl, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } });
+                        window.location.href = link.href;
+                    });
+                    list.appendChild(link);
+                });
+            } catch (error) {
+                list.innerHTML = '<p class="p-5 text-center text-sm text-red-600">دریافت اعلان‌ها انجام نشد.</p>';
+            }
+        };
+
+        bell.addEventListener('click', async () => {
+            const opening = dropdown.classList.contains('hidden');
+            dropdown.classList.toggle('hidden');
+            bell.setAttribute('aria-expanded', opening ? 'true' : 'false');
+            if (opening) await loadNotifications();
+        });
+
+        document.getElementById('notification-mark-all')?.addEventListener('click', async () => {
+            await fetch(@json(route('notifications.read-all')), { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' } });
+            await loadNotifications();
+        });
+
+        document.addEventListener('click', event => {
+            if (!event.target.closest('#site-notifications')) {
+                dropdown.classList.add('hidden');
+                bell.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        loadNotifications();
+    });
+    </script>
+    @endif
 </header>

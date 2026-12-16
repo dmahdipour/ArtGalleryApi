@@ -7,20 +7,27 @@ use App\Models\Project;
 use App\Models\ProjectLike;
 use App\Models\User;
 use App\Notifications\ProjectActivityNotification;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ProjectInteractionController extends Controller
 {
-    public function storeComment(Request $request, string $uuid): RedirectResponse
+    public function storeComment(Request $request, string $uuid)
     {
-        $project = Project::query()->where('uuid', $uuid)->where('status', 1)->firstOrFail();
+        $project = Project::query()
+            ->where('uuid', $uuid)
+            ->where('status', 1)
+            ->firstOrFail();
 
         $validated = $request->validate([
             'content' => ['required', 'string', 'min:2', 'max:3000'],
-            'parent_id' => ['nullable', 'integer', Rule::exists('comments', 'id')->where('project_id', $project->id)],
+            'parent_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('comments', 'id')
+                    ->where('project_id', $project->id),
+            ],
             'mentions' => ['nullable', 'array'],
             'mentions.*' => ['integer', 'distinct', 'exists:users,id'],
         ], [
@@ -30,8 +37,11 @@ class ProjectInteractionController extends Controller
         ]);
 
         $user = $request->user();
+
         $parent = !empty($validated['parent_id'])
-            ? Comment::query()->where('project_id', $project->id)->findOrFail($validated['parent_id'])
+            ? Comment::query()
+                ->where('project_id', $project->id)
+                ->findOrFail($validated['parent_id'])
             : null;
 
         $mentions = collect($validated['mentions'] ?? [])
@@ -40,12 +50,17 @@ class ProjectInteractionController extends Controller
             ->reject(fn ($id) => $id === $user->id)
             ->values();
 
-        $comment = DB::transaction(function () use ($project, $user, $parent, $validated, $mentions) {
+        $comment = DB::transaction(function () use (
+            $project,
+            $user,
+            $parent,
+            $validated,
+            $mentions
+        ) {
             return Comment::create([
                 'project_id' => $project->id,
                 'user_id' => $user->id,
                 'parent_id' => $parent?->id,
-                // این دو فیلد برای سازگاری با رکوردهای قدیمی نگه داشته شده‌اند.
                 'name' => $user->member?->name_fa ?: $user->name,
                 'contact' => $user->email,
                 'content' => trim($validated['content']),
@@ -56,7 +71,10 @@ class ProjectInteractionController extends Controller
         });
 
         $actorName = $user->member?->name_fa ?: $user->name;
-        $projectUrl = route('projectInfo', $project->uuid) . '#comment-' . $comment->id;
+
+        $projectUrl = route('projectInfo', $project->uuid)
+            . '#comment-' . $comment->id;
+
         $payloadBase = [
             'actor_id' => $user->id,
             'actor_name' => $actorName,
@@ -68,7 +86,9 @@ class ProjectInteractionController extends Controller
         ];
 
         $recipients = collect();
+
         $owner = $project->member?->user;
+
         if ($owner && $owner->id !== $user->id) {
             $recipients->put($owner->id, [
                 ...$payloadBase,
@@ -87,6 +107,7 @@ class ProjectInteractionController extends Controller
 
         foreach ($mentions as $mentionedUserId) {
             $mentionedUser = User::find($mentionedUserId);
+
             if (!$mentionedUser || $mentionedUser->id === $user->id) {
                 continue;
             }
@@ -99,15 +120,23 @@ class ProjectInteractionController extends Controller
         }
 
         foreach ($recipients as $recipientId => $payload) {
-            User::find($recipientId)?->notify(new ProjectActivityNotification($payload));
+            User::find($recipientId)?->notify(
+                new ProjectActivityNotification($payload)
+            );
         }
 
-        return redirect()->to($projectUrl)->with('success', 'نظر شما ثبت شد.');
+        return redirect()
+            ->to($projectUrl)
+            ->with('success', 'نظر شما ثبت شد.');
     }
 
-    public function toggleLike(Request $request, string $uuid): RedirectResponse
+    public function toggleLike(Request $request, string $uuid)
     {
-        $project = Project::query()->where('uuid', $uuid)->where('status', 1)->firstOrFail();
+        $project = Project::query()
+            ->where('uuid', $uuid)
+            ->where('status', 1)
+            ->firstOrFail();
+
         $user = $request->user();
 
         $existing = ProjectLike::query()
@@ -117,35 +146,55 @@ class ProjectInteractionController extends Controller
 
         if ($existing) {
             $existing->delete();
-            return back()->with('success', 'پسندیدن شما برداشته شد.');
-        }
 
-        ProjectLike::firstOrCreate([
-            'project_id' => $project->id,
-            'user_id' => $user->id,
-        ]);
-
-        $owner = $project->member?->user;
-        if ($owner && $owner->id !== $user->id) {
-            $actorName = $user->member?->name_fa ?: $user->name;
-            $owner->notify(new ProjectActivityNotification([
-                'type' => 'like',
-                'actor_id' => $user->id,
-                'actor_name' => $actorName,
+            $liked = false;
+            $message = 'پسندیدن شما برداشته شد.';
+        } else {
+            ProjectLike::firstOrCreate([
                 'project_id' => $project->id,
-                'project_uuid' => $project->uuid,
-                'project_title' => $project->name_fa,
-                'message' => "کاربر {$actorName} تابلوی {$project->name_fa} شما را پسندید.",
-                'url' => route('projectInfo', $project->uuid) . '#artwork-interactions',
-            ]));
+                'user_id' => $user->id,
+            ]);
+
+            $liked = true;
+            $message = 'این تابلو را پسندیدید.';
+
+            $owner = $project->member?->user;
+
+            if ($owner && $owner->id !== $user->id) {
+                $actorName = $user->member?->name_fa ?: $user->name;
+
+                $owner->notify(new ProjectActivityNotification([
+                    'type' => 'like',
+                    'actor_id' => $user->id,
+                    'actor_name' => $actorName,
+                    'project_id' => $project->id,
+                    'project_uuid' => $project->uuid,
+                    'project_title' => $project->name_fa,
+                    'message' => "کاربر {$actorName} تابلوی {$project->name_fa} شما را پسندید.",
+                    'url' => route('projectInfo', $project->uuid)
+                        . '#artwork-interactions',
+                ]));
+            }
         }
 
-        return back()->with('success', 'این تابلو را پسندیدید.');
+        $likeCount = $project->likes()->count();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'liked' => $liked,
+                'likes_count' => $likeCount,
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('success', $message);
     }
 
     public function searchMentions(Request $request)
     {
         $term = trim((string) $request->query('q', ''));
+
         if (mb_strlen($term) < 2) {
             return response()->json([]);
         }
@@ -155,7 +204,9 @@ class ProjectInteractionController extends Controller
             ->where('is_active', true)
             ->where(function ($query) use ($term) {
                 $query->where('name', 'like', "%{$term}%")
-                    ->orWhereHas('member', fn ($memberQuery) => $memberQuery->where('name_fa', 'like', "%{$term}%"));
+                    ->orWhereHas('member', fn ($memberQuery) =>
+                        $memberQuery->where('name_fa', 'like', "%{$term}%")
+                    );
             })
             ->limit(8)
             ->get(['id', 'name'])

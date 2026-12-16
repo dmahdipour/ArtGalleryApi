@@ -59,71 +59,168 @@
 
 
 @section('page-js')
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-    const grid = document.getElementById('projects-grid');
-    const trigger = document.getElementById('load-more-trigger');
-    let nextPageUrl = @json($projects->nextPageUrl());
-    let loading = false;
 
-    if (!nextPageUrl) {
-        trigger.remove();
-        return;
-    }
+        // ==========================================
+        // Infinite Scroll / Load More
+        // ==========================================
 
-    const observer = new IntersectionObserver(
-        async (entries) => {
-            if (!entries[0].isIntersecting) {
+        const grid = document.getElementById('projects-grid');
+        const trigger = document.getElementById('load-more-trigger');
+
+        let nextPageUrl = @json($projects->nextPageUrl());
+        let loading = false;
+
+        if (grid && trigger && nextPageUrl) {
+
+            const observer = new IntersectionObserver(
+                async (entries) => {
+
+                    if (!entries[0].isIntersecting) {
+                        return;
+                    }
+
+                    if (loading || !nextPageUrl) {
+                        return;
+                    }
+
+                    loading = true;
+
+                    try {
+
+                        const response = await fetch(nextPageUrl, {
+                            method: 'GET',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json',
+                            },
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`HTTP Error: ${response.status}`);
+                        }
+
+                        const data = await response.json();
+
+                        if (data.html) {
+                            grid.insertAdjacentHTML('beforeend', data.html);
+                        }
+
+                        nextPageUrl = data.next_page_url;
+
+                        if (!nextPageUrl) {
+                            observer.disconnect();
+                            trigger.remove();
+                        }
+
+                    } catch (error) {
+
+                        console.error('Infinite Scroll Error:', error);
+
+                    } finally {
+                        loading = false;
+                    }
+                },
+                {
+                    root: null,
+                    rootMargin: '300px',
+                    threshold: 0
+                }
+            );
+
+            observer.observe(trigger);
+
+        } else if (trigger && !nextPageUrl) {
+            trigger.remove();
+        }
+
+
+        // ==========================================
+        // AJAX Like
+        // ==========================================
+
+        document.addEventListener('submit', async function (event) {
+
+            const form = event.target.closest('[data-like-form]');
+
+            if (!form) {
                 return;
             }
-            if (loading || !nextPageUrl) {
+
+            event.preventDefault();
+
+            const button = form.querySelector('[data-like-button]');
+            const icon = form.querySelector('[data-like-icon]');
+            const count = form.querySelector('[data-like-count]');
+
+            if (!button || !icon || !count || button.disabled) {
                 return;
             }
 
-            loading = true;
+            button.disabled = true;
 
             try {
-                const response = await fetch(nextPageUrl, {
-                    method: 'GET',
+
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest',
                         'Accept': 'application/json',
                     },
                 });
+
                 if (!response.ok) {
-                    throw new Error(
-                        `HTTP Error: ${response.status}`
-                    );
+                    throw new Error(`HTTP Error: ${response.status}`);
                 }
+
                 const data = await response.json();
-                if (data.html) {
-                    grid.insertAdjacentHTML(
-                        'beforeend',
-                        data.html
-                    );
+
+                if (!data.success) {
+                    throw new Error(data.message || 'خطا در ثبت پسندیدن');
                 }
-                nextPageUrl = data.next_page_url;
-                if (!nextPageUrl) {
-                    observer.disconnect();
-                    trigger.remove();
-                }
+
+                // Update like count
+                count.textContent = Number(data.likes_count).toLocaleString('en-US');
+
+                // Update heart icon
+                icon.setAttribute(
+                    'fill',
+                    data.liked ? 'currentColor' : 'none'
+                );
+
+                // Update button appearance
+                button.classList.toggle('text-rose-600', data.liked);
+                button.classList.toggle('text-[#6f746d]', !data.liked);
+
+                // Update accessibility attributes
+                button.setAttribute(
+                    'aria-label',
+                    data.liked ? 'لغو پسندیدن تابلو' : 'پسندیدن تابلو'
+                );
+
+                button.setAttribute(
+                    'title',
+                    data.liked ? 'لغو پسندیدن' : 'پسندیدن'
+                );
+
             } catch (error) {
 
-                console.error(
-                    'Infinite Scroll Error:',
-                    error
-                );
+                console.error('Like Error:', error);
+
+                alert('عملیات پسندیدن انجام نشد. لطفاً دوباره تلاش کنید.');
+
             } finally {
-                loading = false;
+
+                button.disabled = false;
+
             }
-        },
-        {
-            root: null,
-            rootMargin: '300px',
-            threshold: 0
-        }
-    );
-    observer.observe(trigger);
-});
+
+        });
+
+    });
 </script>
+
 @endsection

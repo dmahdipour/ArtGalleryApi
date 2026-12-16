@@ -25,6 +25,14 @@ class ProjectController extends Controller
                 'style',
                 'subject',
             ])
+            ->withCount(['likes', 'comments'])
+            ->when(
+                auth('web')->check(),
+                fn ($query) => $query->withExists([
+                    'likes as liked_by_viewer' => fn ($likesQuery) =>
+                        $likesQuery->where('user_id', auth('web')->id()),
+                ])
+            )
             ->when(
                 $request->filled('member'),
                 fn ($query) => $query->whereHas('member',
@@ -118,36 +126,43 @@ class ProjectController extends Controller
         if (!$request->uuid) {
             return redirect()->route('projectIndex')->with('error', 'هیچ آی دی برای پروژه وارد نشده است.');
         }
+
         $item = Project::query()
             ->with(['member.user'])
             ->where('uuid', $request->uuid)
             ->where('status', 1)
             ->first();
-        if($item)   
-        {
-            $member = Member::find($item->member_id);
-            $comments = $item->comments()
-                ->whereNull('parent_id')
-                ->with(['user.member', 'replies'])
-                ->latest()
-                ->get();
-            if ($member->signature) {
-                $item->signature = $member->signature;
-            }
 
-            $site_title = Setting::where('name', 'site-title')->first()->value ?? 'سمفونی رنگ';
-            $site_describe = Setting::where('name', 'site-describe')->first()->value ?? 'گالری تابلوهای ایران و جهان';
-            $title = 'تابلوی '.$item->name_fa.' ('.$site_title.')';
-
-            return view('ui.project.info', compact(
-                'item',
-                'title',
-                'comments'
-            ));
+        if (!$item) {
+            return redirect()->route('projectIndex')->with('error', 'چنین پروژه ای وجود ندارد.');
         }
-        return redirect()->route('projectIndex')->with('error', 'چنین پروژه ای وجود ندارد.');        
-    }
 
+        $member = $item->member;
+
+        // دریافت نظرات اصلی به همراه نویسنده و تمام پاسخ‌های تو در تو
+        $comments = $item->comments()
+            ->whereNull('parent_id')
+            ->with(['user.member', 'replies'])
+            ->latest()
+            ->get();
+
+        if ($member?->signature) {
+            $item->signature = $member->signature;
+        }
+
+        $siteTitleSetting = Setting::where('name', 'site-title')->first();
+        $siteDescribeSetting = Setting::where('name', 'site-describe')->first();
+
+        $site_title = $siteTitleSetting?->value ?? 'سمفونی رنگ';
+        $site_describe = $siteDescribeSetting?->value ?? 'گالری تابلوهای ایران و جهان';
+        $title = 'تابلوی ' . $item->name_fa . ' (' . $site_title . ')';
+
+        return view('ui.project.info', compact(
+            'item',
+            'title',
+            'comments'
+        ));
+    }
 
     public function qr(Request $request)
     {
@@ -194,6 +209,14 @@ class ProjectController extends Controller
                 'style',
                 'subject',
             ])
+            ->withCount(['likes', 'comments'])
+            ->when(
+                auth('web')->check(),
+                fn ($query) => $query->withExists([
+                    'likes as liked_by_viewer' => fn ($likesQuery) =>
+                        $likesQuery->where('user_id', auth('web')->id()),
+                ])
+            )
             ->where($column, $request->id)
             ->when(
                 $request->get('tag') === 'technique',

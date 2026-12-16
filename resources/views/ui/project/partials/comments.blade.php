@@ -4,12 +4,12 @@
                 @csrf
                 <input type="hidden" name="parent_id" id="comment-parent-id" value="">
                 <div class="rounded-2xl border border-[#e3dfd5] bg-white p-2 transition focus-within:border-[#b99959] focus-within:ring-1 focus-within:ring-[#b99959]">
-                    <div class="flex items-end gap-2" dir="ltr">
+                    <div class="flex items-center gap-2" dir="ltr">
                         <button
                             type="submit"
                             aria-label="ارسال دیدگاه"
                             title="ارسال دیدگاه"
-                            class="mb-1 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#17352a] text-white shadow-sm transition hover:scale-105 hover:bg-[#244b3b] focus:outline-none focus:ring-2 focus:ring-[#cbb982] focus:ring-offset-2"
+                            class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#17352a] text-white shadow-sm transition hover:scale-105 hover:bg-[#244b3b] focus:outline-none focus:ring-2 focus:ring-[#cbb982] focus:ring-offset-2"
                         >
                             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M22 2 11 13" />
@@ -63,12 +63,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const cancelReply = document.getElementById('cancel-reply');
     let timer;
 
-    const openComments = (scroll = false) => {
+    const openComments = (scroll = false, focusComposer = false) => {
         if (!panel || !toggle) return;
         panel.classList.remove('hidden');
         toggle.setAttribute('aria-expanded', 'true');
+
         if (scroll) {
             panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        if (focusComposer && textarea) {
+            // Wait until the hidden panel is visible before focusing the textarea.
+            requestAnimationFrame(() => {
+                textarea.focus({ preventScroll: true });
+                const end = textarea.value.length;
+                textarea.setSelectionRange(end, end);
+            });
         }
     };
 
@@ -78,7 +88,7 @@ document.addEventListener('DOMContentLoaded', () => {
             panel.classList.add('hidden');
             toggle.setAttribute('aria-expanded', 'false');
         } else {
-            openComments(true);
+            openComments(true, true);
         }
     });
 
@@ -152,6 +162,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }, 250);
     });
+
+    // Open and focus the comment composer when arriving from a project card.
+    const queryParams = new URLSearchParams(window.location.search);
+    if (queryParams.get('open_comments') === '1') {
+        openComments(true, true);
+    }
 
     // Allow notification links such as /project/{uuid}#comment-123 to reveal the thread.
     if (window.location.hash.startsWith('#comment-')) {

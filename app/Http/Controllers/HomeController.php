@@ -20,6 +20,14 @@ class HomeController extends Controller
     {
         $projects = Project::query()
             ->with(['technique', 'style', 'subject'])
+            ->withCount(['likes', 'comments'])
+            ->when(
+                auth('web')->check(),
+                fn ($query) => $query->withExists([
+                    'likes as liked_by_viewer' => fn ($likesQuery) =>
+                        $likesQuery->where('user_id', auth('web')->id()),
+                ])
+            )
             ->when($request->filled('technique'), fn ($query) => $query->where('technique_id', $request->technique))
             ->when($request->filled('style'), fn ($query) => $query->where('style_id', $request->style))
             ->when($request->filled('subject'), fn ($query) => $query->where('subject_id', $request->subject))

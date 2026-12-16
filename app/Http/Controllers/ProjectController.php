@@ -2,23 +2,22 @@
 
 namespace App\Http\Controllers;
 
-use DB;
-use App\Models\Page;
+use App\Models\Setting;
 use App\Models\Project;
-use App\Models\Member;
 use App\Models\Technique;
 use App\Models\Style;
 use App\Models\Subject;
-use App\Models\Setting;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Request;
-
+use Illuminate\Support\Facades\DB;
 
 class ProjectController extends Controller
 {
+    /**
+     * نمایش فهرست تابلوها با سیستم امتیازدهی
+     */
     public function index(Request $request)
     {
-        $projects = Project::query()
+        $projectQuery = Project::query()
             ->with([
                 'member',
                 'technique',
@@ -35,7 +34,8 @@ class ProjectController extends Controller
             )
             ->when(
                 $request->filled('member'),
-                fn ($query) => $query->whereHas('member',
+                fn ($query) => $query->whereHas(
+                    'member',
                     fn ($q) => $q->where('uuid', $request->member)
                 )
             )
@@ -49,54 +49,108 @@ class ProjectController extends Controller
             )
             ->when(
                 $request->filled('subject'),
-                fn ($query) =>
-                    $query->where('subject_id', $request->subject)
+                fn ($query) => $query->where('subject_id', $request->subject)
             )
             ->where('projects.status', 1)
-            ->when(
-                $request->get('sort') === 'oldest',
-                fn ($query) =>
-                    $query->orderBy('projects.created_at', 'asc')
-            )
-            ->when(
-                $request->get('sort') !== 'oldest',
-                fn ($query) =>
-                    $query->orderBy('projects.created_at', 'desc')
-            )
+            ->addSelect(DB::raw("
+                (
+                    60 * POWER(
+                        0.5,
+                        GREATEST(
+                            TIMESTAMPDIFF(
+                                SECOND,
+                                projects.created_at,
+                                CURRENT_TIMESTAMP
+                            ),
+                            0
+                        ) / 1209600
+                    )
+                    +
+                    40 * (
+                        1 - EXP(
+                            -(
+                                (
+                                    SELECT COUNT(*)
+                                    FROM project_likes
+                                    WHERE project_likes.project_id = projects.id
+                                )
+                                +
+                                1.5 * (
+                                    SELECT COUNT(*)
+                                    FROM comments
+                                    WHERE comments.project_id = projects.id
+                                )
+                            ) / 10
+                        )
+                    )
+                ) AS ranking_score
+            "));
+
+        // مرتب‌سازی بر اساس انتخاب کاربر
+        if ($request->get('sort') === 'oldest') {
+            $projectQuery
+                ->orderBy('projects.created_at', 'asc')
+                ->orderBy('projects.id', 'asc');
+        } elseif ($request->get('sort') === 'newest') {
+            $projectQuery
+                ->orderBy('projects.created_at', 'desc')
+                ->orderBy('projects.id', 'desc');
+        } else {
+            // مرتب‌سازی پیش‌فرض بر اساس امتیاز
+            $projectQuery
+                ->orderByDesc('ranking_score')
+                ->orderByDesc('projects.created_at')
+                ->orderByDesc('projects.id');
+        }
+
+        // تعداد کل تابلوها با اعمال فیلترها
+        $allProjects = (clone $projectQuery)->count();
+
+        // صفحه‌بندی
+        $projects = $projectQuery
             ->cursorPaginate(20)
             ->withQueryString();
 
         $techniques = Technique::query()
-            ->whereIn('id', Project::query()
-                ->whereNotNull('technique_id')
-                ->where('projects.status', 1)
-                ->select('technique_id')
+            ->whereIn(
+                'id',
+                Project::query()
+                    ->whereNotNull('technique_id')
+                    ->where('projects.status', 1)
+                    ->select('technique_id')
             )
             ->orderBy('name_fa')
             ->get();
 
         $styles = Style::query()
-            ->whereIn('id', Project::query()
-                ->whereNotNull('style_id')
-                ->where('projects.status', 1)
-                ->select('style_id')
+            ->whereIn(
+                'id',
+                Project::query()
+                    ->whereNotNull('style_id')
+                    ->where('projects.status', 1)
+                    ->select('style_id')
             )
             ->orderBy('name_fa')
             ->get();
 
         $subjects = Subject::query()
-            ->whereIn('id', Project::query()
-                ->whereNotNull('subject_id')
-                ->where('projects.status', 1)
-                ->select('subject_id')
+            ->whereIn(
+                'id',
+                Project::query()
+                    ->whereNotNull('subject_id')
+                    ->where('projects.status', 1)
+                    ->select('subject_id')
             )
             ->orderBy('name_fa')
             ->get();
 
-        
-        $site_title = Setting::where('name', 'site-title')->first()->value ?? 'سمفونی رنگ';
-        $site_describe = Setting::where('name', 'site-describe')->first()->value ?? 'گالری تابلوهای ایران و جهان';
-        $title = 'تابلوهای '.$site_title.' ('.$site_describe.')';
+        $siteTitleSetting = Setting::where('name', 'site-title')->first();
+        $siteDescribeSetting = Setting::where('name', 'site-describe')->first();
+
+        $site_title = $siteTitleSetting?->value ?? 'سمفونی رنگ';
+        $site_describe = $siteDescribeSetting?->value ?? 'گالری تابلوهای ایران و جهان';
+
+        $title = 'تابلوهای ' . $site_title . ' (' . $site_describe . ')';
 
         // Ajax for Load More
         if ($request->ajax()) {
@@ -109,7 +163,6 @@ class ProjectController extends Controller
             ]);
         }
 
-        $allProjects = $projects->count();
         return view('ui.project.index', compact(
             'projects',
             'allProjects',
@@ -121,10 +174,15 @@ class ProjectController extends Controller
     }
 
 
+    /**
+     * نمایش جزئیات تابلو
+     */
     public function info(Request $request)
     {
         if (!$request->uuid) {
-            return redirect()->route('projectIndex')->with('error', 'هیچ آی دی برای پروژه وارد نشده است.');
+            return redirect()
+                ->route('projectIndex')
+                ->with('error', 'هیچ آی دی برای پروژه وارد نشده است.');
         }
 
         $item = Project::query()
@@ -134,12 +192,14 @@ class ProjectController extends Controller
             ->first();
 
         if (!$item) {
-            return redirect()->route('projectIndex')->with('error', 'چنین پروژه ای وجود ندارد.');
+            return redirect()
+                ->route('projectIndex')
+                ->with('error', 'چنین پروژه ای وجود ندارد.');
         }
 
         $member = $item->member;
 
-        // دریافت نظرات اصلی به همراه نویسنده و تمام پاسخ‌های تو در تو
+        // دریافت نظرات اصلی به همراه نویسنده و پاسخ‌های تو در تو
         $comments = $item->comments()
             ->whereNull('parent_id')
             ->with(['user.member', 'replies'])
@@ -155,6 +215,7 @@ class ProjectController extends Controller
 
         $site_title = $siteTitleSetting?->value ?? 'سمفونی رنگ';
         $site_describe = $siteDescribeSetting?->value ?? 'گالری تابلوهای ایران و جهان';
+
         $title = 'تابلوی ' . $item->name_fa . ' (' . $site_title . ')';
 
         return view('ui.project.info', compact(
@@ -164,37 +225,64 @@ class ProjectController extends Controller
         ));
     }
 
+
+    /**
+     * نمایش QR Code تابلو
+     */
     public function qr(Request $request)
     {
         if (!$request->uuid) {
-            return redirect()->route('projectIndex')->with('error', 'هیچ آی دی برای پروژه وارد نشده است.');
+            return redirect()
+                ->route('projectIndex')
+                ->with('error', 'هیچ آی دی برای پروژه وارد نشده است.');
         }
-        $item = Project::where('uuid', $request->uuid)->where('status', 1)->first();
-        if($item)   
-        {
-            $site_title = Setting::where('name', 'site-title')->first()->value ?? 'سمفونی رنگ';
-            $site_describe = Setting::where('name', 'site-describe')->first()->value ?? 'گالری تابلوهای ایران و جهان';
-            $title = 'qr code تابلوی '.$item->name_fa.' ('.$site_title.')';
+
+        $item = Project::where('uuid', $request->uuid)
+            ->where('status', 1)
+            ->first();
+
+        if ($item) {
+            $siteTitleSetting = Setting::where('name', 'site-title')->first();
+            $siteDescribeSetting = Setting::where('name', 'site-describe')->first();
+
+            $site_title = $siteTitleSetting?->value ?? 'سمفونی رنگ';
+            $site_describe = $siteDescribeSetting?->value ?? 'گالری تابلوهای ایران و جهان';
+
+            $title = 'qr code تابلوی ' . $item->name_fa . ' (' . $site_title . ')';
 
             return view('ui.project.qr', compact(
                 'item',
                 'title'
             ));
         }
-        return redirect()->route('projectIndex')->with('error', 'چنین پروژه ای وجود ندارد.');        
+
+        return redirect()
+            ->route('projectIndex')
+            ->with('error', 'چنین پروژه ای وجود ندارد.');
     }
 
 
+    /**
+     * نمایش تابلوها بر اساس تکنیک، سبک یا موضوع
+     */
     public function tag(Request $request)
     {
         if (!$request->tag) {
-            return redirect()->route('projectIndex')->with('error', 'هیچ برچسبی برای پروژه وارد نشده است.');
+            return redirect()
+                ->route('projectIndex')
+                ->with('error', 'هیچ برچسبی برای پروژه وارد نشده است.');
         }
+
         if (!$request->id) {
-            return redirect()->route('projectIndex')->with('error', 'هیچ ای دی برای تگ وارد نشده است.');
+            return redirect()
+                ->route('projectIndex')
+                ->with('error', 'هیچ ای دی برای تگ وارد نشده است.');
         }
+
         if (!in_array($request->tag, ['technique', 'style', 'subject'])) {
-            return redirect()->route('projectIndex')->with('error', 'نوع برچسب نامعتبر است.');
+            return redirect()
+                ->route('projectIndex')
+                ->with('error', 'نوع برچسب نامعتبر است.');
         }
 
         $column = match ($request->tag) {
@@ -203,8 +291,9 @@ class ProjectController extends Controller
             'subject'   => 'subject_id',
         };
 
-        $projects = Project::query()
+        $projectsQuery = Project::query()
             ->with([
+                'member',
                 'technique',
                 'style',
                 'subject',
@@ -218,75 +307,123 @@ class ProjectController extends Controller
                 ])
             )
             ->where($column, $request->id)
-            ->when(
-                $request->get('tag') === 'technique',
-                fn ($query) => $query->where('technique_id', $request->id)
-            )
-            ->when(
-                $request->get('tag') === 'style',
-                fn ($query) => $query->where('style_id', $request->id)
-            )
-            ->when(
-                $request->get('tag') === 'subject',
-                fn ($query) => $query->where('subject_id', $request->id)
-            )
             ->where('projects.status', 1)
-            ->when(
-                $request->get('sort') === 'oldest',
-                fn ($query) =>
-                    $query->orderBy('projects.created_at', 'asc')
-            )
-            ->when(
-                $request->get('sort') !== 'oldest',
-                fn ($query) =>
-                    $query->orderBy('projects.created_at', 'desc')
-            )
+            ->addSelect(DB::raw("
+                (
+                    60 * POWER(
+                        0.5,
+                        GREATEST(
+                            TIMESTAMPDIFF(
+                                SECOND,
+                                projects.created_at,
+                                CURRENT_TIMESTAMP
+                            ),
+                            0
+                        ) / 1209600
+                    )
+                    +
+                    40 * (
+                        1 - EXP(
+                            -(
+                                (
+                                    SELECT COUNT(*)
+                                    FROM project_likes
+                                    WHERE project_likes.project_id = projects.id
+                                )
+                                +
+                                1.5 * (
+                                    SELECT COUNT(*)
+                                    FROM comments
+                                    WHERE comments.project_id = projects.id
+                                )
+                            ) / 10
+                        )
+                    )
+                ) AS ranking_score
+            "));
+
+        // مرتب‌سازی
+        if ($request->get('sort') === 'oldest') {
+            $projectsQuery
+                ->orderBy('projects.created_at', 'asc')
+                ->orderBy('projects.id', 'asc');
+        } elseif ($request->get('sort') === 'newest') {
+            $projectsQuery
+                ->orderBy('projects.created_at', 'desc')
+                ->orderBy('projects.id', 'desc');
+        } else {
+            $projectsQuery
+                ->orderByDesc('ranking_score')
+                ->orderByDesc('projects.created_at')
+                ->orderByDesc('projects.id');
+        }
+
+        // تعداد کل تابلوهای این برچسب
+        $allProjects = (clone $projectsQuery)->count();
+
+        // صفحه‌بندی
+        $projects = $projectsQuery
             ->cursorPaginate(16)
             ->withQueryString();
 
         $techniques = Technique::query()
-            ->whereIn('id', Project::query()
-                ->whereNotNull('technique_id')
-                ->where('projects.status', 1)
-                ->select('technique_id')
+            ->whereIn(
+                'id',
+                Project::query()
+                    ->whereNotNull('technique_id')
+                    ->where('projects.status', 1)
+                    ->select('technique_id')
             )
             ->orderBy('name_fa')
             ->get();
 
         $styles = Style::query()
-            ->whereIn('id', Project::query()
-                ->whereNotNull('style_id')
-                ->where('projects.status', 1)
-                ->select('style_id')
+            ->whereIn(
+                'id',
+                Project::query()
+                    ->whereNotNull('style_id')
+                    ->where('projects.status', 1)
+                    ->select('style_id')
             )
             ->orderBy('name_fa')
             ->get();
 
         $subjects = Subject::query()
-            ->whereIn('id', Project::query()
-                ->whereNotNull('subject_id')
-                ->where('projects.status', 1)
-                ->select('subject_id')
+            ->whereIn(
+                'id',
+                Project::query()
+                    ->whereNotNull('subject_id')
+                    ->where('projects.status', 1)
+                    ->select('subject_id')
             )
             ->orderBy('name_fa')
             ->get();
-        
+
         $tag = $request->tag;
+
         $tagName = match ($tag) {
             'technique' => 'تکنیک',
             'style'     => 'سبک',
             'subject'   => 'موضوع',
         };
 
-        $tagValue = DB::table($tag.'s')
+        $table = match ($tag) {
+            'technique' => 'techniques',
+            'style'     => 'styles',
+            'subject'   => 'subjects',
+        };
+
+        $tagValue = DB::table($table)
             ->where('id', $request->id)
             ->value('name_fa');
 
+        $siteTitleSetting = Setting::where('name', 'site-title')->first();
+        $siteDescribeSetting = Setting::where('name', 'site-describe')->first();
 
-        $site_title = Setting::where('name', 'site-title')->first()->value ?? 'سمفونی رنگ';
-        $site_describe = Setting::where('name', 'site-describe')->first()->value ?? 'گالری تابلوهای ایران و جهان';
-        $title = $tagValue.' ('.$site_title.')';
+        $site_title = $siteTitleSetting?->value ?? 'سمفونی رنگ';
+        $site_describe = $siteDescribeSetting?->value ?? 'گالری تابلوهای ایران و جهان';
 
+        $title = $tagValue . ' (' . $site_title . ')';
 
         // Ajax for Load More
         if ($request->ajax()) {
@@ -299,8 +436,6 @@ class ProjectController extends Controller
             ]);
         }
 
-        $allProjects = $projects->count();
-
         return view('ui.project.tag', compact(
             'tagName',
             'tagValue',
@@ -310,6 +445,6 @@ class ProjectController extends Controller
             'techniques',
             'styles',
             'subjects'
-        ));      
+        ));
     }
 }

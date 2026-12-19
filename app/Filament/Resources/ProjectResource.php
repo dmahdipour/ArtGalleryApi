@@ -6,6 +6,7 @@ use App\Filament\Resources\ProjectResource\Pages\ManageProjects;
 use App\Filament\Resources\ProjectResource\Pages;
 use App\Filament\Resources\ProjectResource\RelationManagers;
 use App\Models\Project;
+use App\Models\Member;
 use BackedEnum;
 use UnitEnum;
 use Filament\Actions\BulkActionGroup;
@@ -54,8 +55,34 @@ class ProjectResource extends Resource
                         Tab::make('اطلاعات اصلی')
                             ->icon('heroicon-o-information-circle')
                             ->schema([
+                                Select::make('member_id')
+                                    ->label('هنرمند')
+                                    ->options(
+                                        fn () => Member::query()
+                                            ->selectRaw("
+                                                id,
+                                                COALESCE(
+                                                    NULLIF(name_fa, ''),
+                                                    NULLIF(phone, ''),
+                                                    CONCAT('هنرمند شماره ', id)
+                                                ) AS option_label
+                                            ")
+                                            ->orderBy('name_fa')
+                                            ->pluck('option_label', 'id')
+                                            ->map(fn ($label) => (string) $label)
+                                            ->toArray()
+                                    )
+                                    ->searchable()
+                                    ->preload()
+                                    ->default(fn () => Auth::user()?->member?->id)
+                                    ->visible(fn () => Auth::user()?->hasRole('super_admin'))
+                                    ->required()
+                                    ->dehydrated(),
+
                                 Hidden::make('member_id')
                                     ->default(fn () => Auth::id())
+                                    ->visible(fn () => ! Auth::user()?->hasRole('super_admin'))
+                                    ->dehydrated()
                                     ->required(),
                                 FileUpload::make('image')
                                     ->label('تصویر')

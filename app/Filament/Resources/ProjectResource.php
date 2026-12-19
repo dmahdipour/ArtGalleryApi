@@ -129,7 +129,7 @@ class ProjectResource extends Resource
                                     ->label('در مورد اثر')
                                     ->columnSpanFull(),
                                 Textarea::make('description')
-                                    ->label('توصیف مختصر')
+                                    ->label('توصیف مختصر (یک سطری)')
                                     ->columnSpanFull(),
                                 Toggle::make('status')
                                     ->label('نمایش اثر')

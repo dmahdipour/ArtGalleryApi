@@ -117,7 +117,7 @@
                             </svg>
                             <span id="notification-unread-dot" class="absolute right-2 top-2 hidden h-2.5 w-2.5 rounded-full border-2 border-white bg-red-600"></span>
                         </button>
-                        <div id="notification-dropdown" class="absolute left-0 top-14 z-[70] hidden w-[min(90vw,380px)] overflow-hidden rounded-2xl border border-[#e3dfd5] bg-white text-right shadow-xl">
+                        <div id="notification-dropdown" class="absolute right-0 left-auto top-14 z-[70] hidden w-[min(360px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[#e3dfd5] bg-white text-right shadow-xl">
                             <div class="flex items-center justify-between border-b border-[#eee9df] px-4 py-3">
                                 <strong class="text-sm text-[#17352a]">اعلان‌ها</strong>
                                 <button type="button" id="notification-mark-all" class="text-xs text-[#8d7650] hover:underline">خواندن همه</button>

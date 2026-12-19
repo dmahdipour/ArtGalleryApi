@@ -15,9 +15,6 @@ use Illuminate\Support\Facades\DB;
 
 class HomeController extends Controller
 {
-    /**
-     * صفحه اصلی سایت
-     */
     public function index(Request $request)
     {
         $projectQuery = Project::query()
@@ -37,15 +34,24 @@ class HomeController extends Controller
             )
             ->when(
                 $request->filled('technique'),
-                fn ($query) => $query->where('technique_id', $request->technique)
+                fn ($query) => $query->where(
+                    'technique_id',
+                    $request->technique
+                )
             )
             ->when(
                 $request->filled('style'),
-                fn ($query) => $query->where('style_id', $request->style)
+                fn ($query) => $query->where(
+                    'style_id',
+                    $request->style
+                )
             )
             ->when(
                 $request->filled('subject'),
-                fn ($query) => $query->where('subject_id', $request->subject)
+                fn ($query) => $query->where(
+                    'subject_id',
+                    $request->subject
+                )
             )
             ->where('projects.status', 1)
             ->addSelect(DB::raw("
@@ -59,7 +65,7 @@ class HomeController extends Controller
                                 CURRENT_TIMESTAMP
                             ),
                             0
-                        ) / 1209600
+                        ) / 604800
                     )
                     +
                     40 * (
@@ -84,14 +90,21 @@ class HomeController extends Controller
 
         // مرتب‌سازی تابلوها
         if ($request->get('sort') === 'oldest') {
+
+            // قدیمی‌ترین تابلوها
             $projectQuery
                 ->orderBy('projects.created_at', 'asc')
                 ->orderBy('projects.id', 'asc');
+
         } elseif ($request->get('sort') === 'newest') {
+
+            // جدیدترین تابلوها
             $projectQuery
                 ->orderBy('projects.created_at', 'desc')
                 ->orderBy('projects.id', 'desc');
+
         } else {
+
             // مرتب‌سازی پیش‌فرض بر اساس امتیاز
             $projectQuery
                 ->orderByDesc('ranking_score')
@@ -99,13 +112,13 @@ class HomeController extends Controller
                 ->orderByDesc('projects.id');
         }
 
-        // تعداد کل تابلوها با اعمال فیلترها
-        $allProjects = (clone $projectQuery)->count();
-
-        // صفحه‌بندی
+        // صفحه‌بندی استاندارد برای پشتیبانی از Load More
         $projects = $projectQuery
-            ->cursorPaginate(20)
+            ->paginate(20)
             ->withQueryString();
+
+        // تعداد کل تابلوها با اعمال فیلترها
+        $allProjects = $projects->total();
 
         // تکنیک‌ها
         $techniques = Technique::query()

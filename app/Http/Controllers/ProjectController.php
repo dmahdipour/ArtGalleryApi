@@ -12,9 +12,6 @@ use Illuminate\Support\Facades\DB;
 
 class ProjectController extends Controller
 {
-    /**
-     * نمایش فهرست تابلوها با سیستم امتیازدهی
-     */
     public function index(Request $request)
     {
         $projectQuery = Project::query()
@@ -41,15 +38,24 @@ class ProjectController extends Controller
             )
             ->when(
                 $request->filled('technique'),
-                fn ($query) => $query->where('technique_id', $request->technique)
+                fn ($query) => $query->where(
+                    'technique_id',
+                    $request->technique
+                )
             )
             ->when(
                 $request->filled('style'),
-                fn ($query) => $query->where('style_id', $request->style)
+                fn ($query) => $query->where(
+                    'style_id',
+                    $request->style
+                )
             )
             ->when(
                 $request->filled('subject'),
-                fn ($query) => $query->where('subject_id', $request->subject)
+                fn ($query) => $query->where(
+                    'subject_id',
+                    $request->subject
+                )
             )
             ->where('projects.status', 1)
             ->addSelect(DB::raw("
@@ -63,7 +69,7 @@ class ProjectController extends Controller
                                 CURRENT_TIMESTAMP
                             ),
                             0
-                        ) / 1209600
+                        ) / 604800
                     )
                     +
                     40 * (
@@ -88,14 +94,19 @@ class ProjectController extends Controller
 
         // مرتب‌سازی بر اساس انتخاب کاربر
         if ($request->get('sort') === 'oldest') {
+
             $projectQuery
                 ->orderBy('projects.created_at', 'asc')
                 ->orderBy('projects.id', 'asc');
+
         } elseif ($request->get('sort') === 'newest') {
+
             $projectQuery
                 ->orderBy('projects.created_at', 'desc')
                 ->orderBy('projects.id', 'desc');
+
         } else {
+
             // مرتب‌سازی پیش‌فرض بر اساس امتیاز
             $projectQuery
                 ->orderByDesc('ranking_score')
@@ -103,14 +114,15 @@ class ProjectController extends Controller
                 ->orderByDesc('projects.id');
         }
 
-        // تعداد کل تابلوها با اعمال فیلترها
-        $allProjects = (clone $projectQuery)->count();
-
-        // صفحه‌بندی
+        // صفحه‌بندی استاندارد برای پشتیبانی از Load More
         $projects = $projectQuery
-            ->cursorPaginate(20)
+            ->paginate(20)
             ->withQueryString();
 
+        // تعداد کل تابلوها با اعمال فیلترها
+        $allProjects = $projects->total();
+
+        // تکنیک‌ها
         $techniques = Technique::query()
             ->whereIn(
                 'id',
@@ -122,6 +134,7 @@ class ProjectController extends Controller
             ->orderBy('name_fa')
             ->get();
 
+        // سبک‌ها
         $styles = Style::query()
             ->whereIn(
                 'id',
@@ -133,6 +146,7 @@ class ProjectController extends Controller
             ->orderBy('name_fa')
             ->get();
 
+        // موضوعات
         $subjects = Subject::query()
             ->whereIn(
                 'id',
@@ -144,6 +158,7 @@ class ProjectController extends Controller
             ->orderBy('name_fa')
             ->get();
 
+        // تنظیمات سایت
         $siteTitleSetting = Setting::where('name', 'site-title')->first();
         $siteDescribeSetting = Setting::where('name', 'site-describe')->first();
 
@@ -174,9 +189,6 @@ class ProjectController extends Controller
     }
 
 
-    /**
-     * نمایش جزئیات تابلو
-     */
     public function info(Request $request)
     {
         if (!$request->uuid) {
@@ -210,6 +222,7 @@ class ProjectController extends Controller
             $item->signature = $member->signature;
         }
 
+        // تنظیمات سایت
         $siteTitleSetting = Setting::where('name', 'site-title')->first();
         $siteDescribeSetting = Setting::where('name', 'site-describe')->first();
 
@@ -226,9 +239,6 @@ class ProjectController extends Controller
     }
 
 
-    /**
-     * نمایش QR Code تابلو
-     */
     public function qr(Request $request)
     {
         if (!$request->uuid) {
@@ -262,9 +272,6 @@ class ProjectController extends Controller
     }
 
 
-    /**
-     * نمایش تابلوها بر اساس تکنیک، سبک یا موضوع
-     */
     public function tag(Request $request)
     {
         if (!$request->tag) {
@@ -319,7 +326,7 @@ class ProjectController extends Controller
                                 CURRENT_TIMESTAMP
                             ),
                             0
-                        ) / 1209600
+                        ) / 604800
                     )
                     +
                     40 * (
@@ -344,28 +351,34 @@ class ProjectController extends Controller
 
         // مرتب‌سازی
         if ($request->get('sort') === 'oldest') {
+
             $projectsQuery
                 ->orderBy('projects.created_at', 'asc')
                 ->orderBy('projects.id', 'asc');
+
         } elseif ($request->get('sort') === 'newest') {
+
             $projectsQuery
                 ->orderBy('projects.created_at', 'desc')
                 ->orderBy('projects.id', 'desc');
+
         } else {
+
             $projectsQuery
                 ->orderByDesc('ranking_score')
                 ->orderByDesc('projects.created_at')
                 ->orderByDesc('projects.id');
         }
 
-        // تعداد کل تابلوهای این برچسب
-        $allProjects = (clone $projectsQuery)->count();
-
-        // صفحه‌بندی
+        // صفحه‌بندی استاندارد برای پشتیبانی از Load More
         $projects = $projectsQuery
-            ->cursorPaginate(16)
+            ->paginate(16)
             ->withQueryString();
 
+        // تعداد کل تابلوهای این برچسب
+        $allProjects = $projects->total();
+
+        // تکنیک‌ها
         $techniques = Technique::query()
             ->whereIn(
                 'id',
@@ -377,6 +390,7 @@ class ProjectController extends Controller
             ->orderBy('name_fa')
             ->get();
 
+        // سبک‌ها
         $styles = Style::query()
             ->whereIn(
                 'id',
@@ -388,6 +402,7 @@ class ProjectController extends Controller
             ->orderBy('name_fa')
             ->get();
 
+        // موضوعات
         $subjects = Subject::query()
             ->whereIn(
                 'id',
@@ -417,6 +432,7 @@ class ProjectController extends Controller
             ->where('id', $request->id)
             ->value('name_fa');
 
+        // تنظیمات سایت
         $siteTitleSetting = Setting::where('name', 'site-title')->first();
         $siteDescribeSetting = Setting::where('name', 'site-describe')->first();
 

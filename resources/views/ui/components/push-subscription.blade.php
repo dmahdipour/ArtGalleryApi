@@ -5,54 +5,52 @@
         data-subscribe-url="{{ route('push.subscribe') }}"
         data-unsubscribe-url="{{ route('push.unsubscribe') }}"
         data-csrf="{{ csrf_token() }}"
-        class="fixed bottom-20 left-4 z-40 flex flex-col items-start gap-2"
+        class="fixed bottom-20 left-4 z-40 flex max-w-[calc(100vw-2rem)] flex-col items-start gap-2"
+        dir="rtl"
     >
+        {{-- فعال‌سازی اعلان‌ها --}}
         <button
             type="button"
             id="push-subscribe-button"
-            class="hidden rounded-xl bg-[#17352a] px-4 py-3 text-sm text-white shadow-lg transition hover:bg-[#244b3b]"
+            class="hidden items-center gap-2 rounded-xl bg-[#17352a] px-4 py-3 text-sm font-medium text-white shadow-lg transition hover:bg-[#244b3b] disabled:cursor-not-allowed disabled:opacity-60"
         >
             <span>🔔</span>
-            <!-- فعال‌سازی اعلان‌ها -->
+            <span>فعال‌سازی اعلان‌ها</span>
         </button>
 
+        {{-- غیرفعال‌سازی اعلان‌ها --}}
         <button
             type="button"
             id="push-unsubscribe-button"
-            class="hidden rounded-xl border border-[#8d7650] bg-[#f7f5ef] px-4 py-3 text-sm text-[#17352a] shadow-lg transition hover:bg-[#e9e3d5]"
+            class="hidden items-center gap-2 rounded-xl border border-[#8d7650] bg-[#f7f5ef] px-2 py-2 shadow-lg transition hover:bg-[#e9e3d5]"
         >
             <span>🔕</span>
-            <!-- غیرفعال‌سازی اعلان‌ها -->
         </button>
 
+        {{-- پیام وضعیت اعلان‌ها --}}
         <div
             id="push-subscription-status"
             role="status"
             aria-live="polite"
-            class="hidden max-w-xs rounded-lg bg-white px-3 py-2 text-xs text-[#17352a] shadow-md"
+            class="hidden max-w-xs rounded-xl border border-[#e3dfd5] bg-white px-4 py-3 text-xs leading-6 text-[#17352a] shadow-lg"
         ></div>
     </div>
 
     <script>
         (() => {
             const box = document.getElementById('push-subscription-box');
-
             if (!box) {
                 return;
             }
-
             const subscribeButton = document.getElementById(
                 'push-subscribe-button'
             );
-
             const unsubscribeButton = document.getElementById(
                 'push-unsubscribe-button'
             );
-
             const statusBox = document.getElementById(
                 'push-subscription-status'
             );
-
             const publicKey = box.dataset.publicKey;
             const subscribeUrl = box.dataset.subscribeUrl;
             const unsubscribeUrl = box.dataset.unsubscribeUrl;
@@ -64,67 +62,58 @@
                 statusBox.textContent = message;
                 statusBox.classList.remove('hidden');
             }
-
             function hideStatus() {
                 statusBox.classList.add('hidden');
                 statusBox.textContent = '';
             }
-
             function showSubscribeButton() {
                 subscribeButton.classList.remove('hidden');
-                unsubscribeButton.classList.add('hidden');
-            }
+                subscribeButton.classList.add('flex');
 
+                unsubscribeButton.classList.add('hidden');
+                unsubscribeButton.classList.remove('flex');
+            }
             function showUnsubscribeButton() {
                 subscribeButton.classList.add('hidden');
-                unsubscribeButton.classList.remove('hidden');
-            }
+                subscribeButton.classList.remove('flex');
 
+                unsubscribeButton.classList.remove('hidden');
+                unsubscribeButton.classList.add('flex');
+            }
             function urlBase64ToUint8Array(base64String) {
                 const padding = '='.repeat(
                     (4 - base64String.length % 4) % 4
                 );
-
                 const base64 = (
                     base64String + padding
                 )
                     .replace(/-/g, '+')
                     .replace(/_/g, '/');
-
                 const rawData = window.atob(base64);
-
                 const outputArray = new Uint8Array(rawData.length);
-
                 for (let i = 0; i < rawData.length; ++i) {
                     outputArray[i] = rawData.charCodeAt(i);
                 }
-
                 return outputArray;
             }
 
-            async function sendRequest(url, method, data) {
+            async function sendRequest(url, method, data = {}) {
                 const response = await fetch(url, {
                     method: method,
-
                     headers: {
                         'Content-Type': 'application/json',
                         'Accept': 'application/json',
                         'X-CSRF-TOKEN': csrfToken,
                     },
-
                     credentials: 'same-origin',
-
                     body: JSON.stringify(data),
                 });
-
                 const result = await response.json().catch(() => ({}));
-
                 if (!response.ok) {
                     throw new Error(
                         result.message || 'خطا در ارتباط با سرور'
                     );
                 }
-
                 return result;
             }
 
@@ -136,9 +125,7 @@
 
             async function saveSubscription(subscription) {
                 const data = subscription.toJSON();
-
                 data.content_encoding = 'aes128gcm';
-
                 await sendRequest(
                     subscribeUrl,
                     'POST',
@@ -147,6 +134,7 @@
             }
 
             async function initialize() {
+                // بررسی پشتیبانی مرورگر
                 if (
                     !('serviceWorker' in navigator) ||
                     !('PushManager' in window) ||
@@ -159,9 +147,10 @@
                     return;
                 }
 
+                // بررسی HTTPS
                 if (!window.isSecureContext) {
                     showStatus(
-                        'برای فعال‌سازی اعلان‌ها باید سایت با HTTPS باز شود.'
+                        'برای دریافت اعلان‌ها باید سایت با اتصال امن HTTPS باز شود.'
                     );
 
                     return;
@@ -173,108 +162,154 @@
                     const subscription =
                         await registration.pushManager.getSubscription();
 
-                    if (subscription) {
+                    // حالت اول: مجوز اعلان‌ها توسط کاربر مسدود شده است.
+                    if (Notification.permission === 'denied') {
+                        showSubscribeButton();
+                        subscribeButton.disabled = true;
+                        showStatus(
+                            'اعلان‌های سمفونی رنگ در تنظیمات مرورگر مسدود شده‌اند. برای دریافت اعلان‌ها، ابتدا اجازه نمایش اعلان‌ها را از تنظیمات مرورگر فعال کنید.'
+                        );
+                        return;
+                    }
+
+                    // حالت دوم: اشتراک قبلاً فعال شده است.
+                    if (
+                        Notification.permission === 'granted' &&
+                        subscription
+                    ) {
                         await saveSubscription(subscription);
                         showUnsubscribeButton();
-                    } else {
+                        hideStatus();
+                        return;
+                    }
+
+                    // حالت سوم: مجوز داده شده ولی اشتراک وجود ندارد.
+                    if (Notification.permission === 'granted') {
                         showSubscribeButton();
-                    }
-
-                    if (Notification.permission === 'denied') {
-                        subscribeButton.disabled = true;
-
                         showStatus(
-                            'اجازه اعلان‌ها در تنظیمات مرورگر مسدود شده است.'
+                            'مجوز اعلان‌ها صادر شده، اما اشتراک دستگاه شما کامل نیست. برای دریافت اعلان‌های جدید، روی دکمه فعال‌سازی بزنید.'
                         );
+                        return;
                     }
+
+                    // حالت چهارم: کاربر هنوز مجوز اعلان‌ها را نداده است.
+                    showSubscribeButton();
+                    showStatus(
+                        'از آثار جدید، گالری‌ها و اتفاقات تازه سمفونی رنگ باخبر شوید. برای دریافت اعلان‌ها، دکمه فعال‌سازی را انتخاب کنید.'
+                    );
+
                 } catch (error) {
                     console.error('Push initialization error:', error);
-
+                    showSubscribeButton();
                     showStatus(
-                        'خطا در بررسی اعلان‌ها: ' +
-                        (error.message || String(error))
+                        'بررسی وضعیت اعلان‌ها با خطا مواجه شد. لطفاً صفحه را دوباره بارگذاری کنید.'
                     );
                 }
             }
 
+            // فعال‌سازی اعلان‌ها
             subscribeButton.addEventListener('click', async () => {
                 subscribeButton.disabled = true;
-                showStatus('در حال بررسی مجوز اعلان‌ها...');
-
+                showStatus(
+                    'در حال بررسی مجوز اعلان‌ها...'
+                );
                 try {
                     if (Notification.permission === 'denied') {
                         throw new Error(
-                            'اجازه اعلان‌ها در تنظیمات Chrome مسدود شده است.'
+                            'اجازه اعلان‌ها در تنظیمات مرورگر مسدود شده است.'
                         );
                     }
 
-                    showStatus('در حال دریافت مجوز نمایش اعلان‌ها...');
-
-                    const permission = await Notification.requestPermission();
-
+                    // درخواست مجوز فقط با کلیک کاربر
+                    let permission = Notification.permission;
                     if (permission !== 'granted') {
+                        showStatus(
+                            'لطفاً اجازه نمایش اعلان‌ها را صادر کنید.'
+                        );
+
+                        permission = await Notification.requestPermission();
+                    }
+                    if (permission !== 'granted') {
+                        if (permission === 'denied') {
+                            throw new Error(
+                                'اجازه نمایش اعلان‌ها داده نشد. برای فعال‌سازی، تنظیمات مرورگر را بررسی کنید.'
+                            );
+                        }
                         throw new Error(
-                            'اجازه نمایش اعلان‌ها داده نشد. وضعیت: ' + permission
+                            'برای فعال‌سازی اعلان‌ها باید اجازه نمایش آن‌ها را صادر کنید.'
                         );
                     }
-
-                    showStatus('در حال اتصال به سرویس اعلان‌ها...');
-
+                    showStatus(
+                        'در حال اتصال به سرویس اعلان‌ها...'
+                    );
                     if (!window.samfonyServiceWorkerRegistration) {
-                        throw new Error('ثبت Service Worker انجام نشده است.');
+                        throw new Error(
+                            'ثبت Service Worker انجام نشده است. لطفاً صفحه را دوباره بارگذاری کنید.'
+                        );
                     }
-
                     registration = await window.samfonyServiceWorkerRegistration;
                     registration = await navigator.serviceWorker.ready;
-
                     let subscription =
                         await registration.pushManager.getSubscription();
 
+                    // اگر اشتراک وجود نداشته باشد، ایجاد می‌شود.
                     if (!subscription) {
-                        showStatus('در حال ثبت اشتراک دستگاه...');
-
+                        showStatus(
+                            'در حال ثبت اشتراک دستگاه...'
+                        );
                         subscription =
                             await registration.pushManager.subscribe({
                                 userVisibleOnly: true,
+
                                 applicationServerKey:
                                     urlBase64ToUint8Array(publicKey),
                             });
                     }
 
-                    showStatus('در حال ذخیره اشتراک در سرور...');
+                    // ذخیره اشتراک در سرور
+                    showStatus(
+                        'در حال ذخیره اشتراک در سرور...'
+                    );
 
                     await saveSubscription(subscription);
-
                     showUnsubscribeButton();
-
-                    showStatus('اعلان‌های سمفونی رنگ با موفقیت فعال شدند.');
+                    showStatus(
+                        'اعلان‌های سمفونی رنگ با موفقیت فعال شدند. از این پس از آثار و اتفاقات جدید باخبر خواهید شد.'
+                    );
 
                 } catch (error) {
-                    console.error('Push subscription error:', error);
-
+                    console.error(
+                        'Push subscription error:',
+                        error
+                    );
                     showStatus(
                         'خطا در فعال‌سازی: ' +
                         (error.message || 'خطای نامشخص')
                     );
-
                 } finally {
                     subscribeButton.disabled = false;
                 }
             });
 
+            // غیرفعال‌سازی اعلان‌ها
             unsubscribeButton.addEventListener('click', async () => {
                 unsubscribeButton.disabled = true;
                 hideStatus();
-
                 try {
                     const subscription =
                         await getCurrentSubscription();
 
                     if (!subscription) {
                         showSubscribeButton();
+
+                        showStatus(
+                            'اشتراک فعالی برای این دستگاه پیدا نشد.'
+                        );
+
                         return;
                     }
 
+                    // حذف اشتراک از سرور
                     await sendRequest(
                         unsubscribeUrl,
                         'DELETE',
@@ -283,19 +318,17 @@
                         }
                     );
 
+                    // لغو اشتراک در مرورگر
                     await subscription.unsubscribe();
-
                     showSubscribeButton();
-
                     showStatus(
-                        'اعلان‌های سمفونی رنگ غیرفعال شدند.'
+                        'اعلان‌های سمفونی رنگ در این دستگاه غیرفعال شدند.'
                     );
                 } catch (error) {
                     console.error(
                         'Push unsubscribe error:',
                         error
                     );
-
                     showStatus(
                         error.message || 'لغو اشتراک ناموفق بود.'
                     );
@@ -303,8 +336,7 @@
                     unsubscribeButton.disabled = false;
                 }
             });
-
-            showSubscribeButton();
+            // بررسی وضعیت در هر بار ورود به صفحه
             initialize();
         })();
     </script>

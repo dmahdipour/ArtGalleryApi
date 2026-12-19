@@ -28,72 +28,90 @@
         </div>
     </div>
 
+    
     {{-- Cards --}}
-    <div
-        class="grid grid-cols-1 gap-6
-        sm:grid-cols-2
-        lg:grid-cols-4
-        xl:grid-cols-4"
-    >
+    <div class="space-y-3 sm:grid sm:grid-cols-2 sm:gap-6 sm:space-y-0 lg:grid-cols-4">
         @forelse($users as $user)
+            {{-- Mobile List / Desktop Card --}}
             <article
-                class="group overflow-hidden rounded-2xl
+                class="group overflow-hidden rounded-xl
                 border border-[#e7e1d6] bg-white
-                shadow-sm transition duration-500
-                hover:-translate-y-1 hover:shadow-xl"
+                shadow-sm transition duration-300
+                hover:shadow-lg
+                sm:rounded-2xl"
             >
-                {{-- Image --}}
                 <a
-                    href="{{ route('projectIndex',  ['member' => $user->member->uuid]) }}"
-                    class="relative block overflow-hidden"
+                    href="{{ route('projectIndex', ['member' => $user->member->uuid]) }}"
+                    class="flex items-center gap-4 p-3
+                    sm:block sm:p-0"
                 >
-                    @if($user->avatar)
-                        <img
-                            src="{{ asset('storage/' . $user->avatar) }}"
-                            alt="{{ $user->name_fa }}"
-                            loading="lazy"
-                            class="aspect-[4/5] w-full
-                            object-cover transition duration-700
-                            group-hover:scale-105"
-                        >
-                    @else
+                    {{-- Image --}}
+                    <div
+                        class="relative h-24 w-24 shrink-0
+                        overflow-hidden rounded-lg
+                        sm:h-auto sm:w-full sm:rounded-none"
+                    >
+                        @if($user->avatar)
+                            <img
+                                src="{{ asset('storage/' . $user->avatar) }}"
+                                alt="{{ $user->name_fa }}"
+                                loading="lazy"
+                                class="h-full w-full object-cover
+                                aspect-square transition duration-700
+                                group-hover:scale-105
+                                sm:aspect-[4/5]"
+                            >
+                        @else
+                            <div
+                                class="flex h-full w-full items-center
+                                justify-center bg-[#e9e5dc]
+                                aspect-square sm:aspect-[4/5]"
+                            >
+                                <span class="text-xs text-[#999]">
+                                    بدون تصویر
+                                </span>
+                            </div>
+                        @endif
+
+                        {{-- Desktop Hover --}}
                         <div
-                            class="flex aspect-[4/5] items-center
-                            justify-center bg-[#e9e5dc]"
+                            class="absolute inset-x-0 bottom-0 hidden
+                            translate-y-full bg-gradient-to-t
+                            from-black/80 to-transparent p-5 pt-16
+                            text-center text-white transition duration-500
+                            group-hover:translate-y-0 sm:block"
                         >
-                            <span class="text-sm text-[#999]">
-                                بدون تصویر
+                            <span class="text-xs text-[#e1c37e]">
+                                مشاهده آثار
                             </span>
                         </div>
-                    @endif
-                    {{-- Hover --}}
-                    <div
-                        class="absolute inset-x-0 bottom-22
-                        translate-y-full bg-gradient-to-t
-                        from-black/80 to-transparent p-5 pt-16
-                        text-white transition duration-500
-                        group-hover:translate-y-0
-                        text-center"
-                    >
-                        <span class="text-xs text-[#e1c37e]">
-                            مشاهده آثار
-                        </span>
                     </div>
 
                     {{-- Card Info --}}
-                    <div class="py-5 px-1">
-                        <h3 class="text-gold text-sm">
-                            {{ $user->member->name_fa }}
-                        </h3>
-                        <h4 class="text-gold text-sm text-left">
-                            {{ $user->member->name_en }}
-                        </h4>
-                        <hr class="border-gold" />
-                        <h5
-                            class="text-xs text-gray-500"
-                        >
+                    <div class="min-w-0 flex-1 py-1 sm:px-4 sm:py-5">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="truncate text-sm font-semibold text-[#8d7650]">
+                                {{ $user->member->name_fa }}
+                            </h3>
+                            {{-- Mobile Arrow --}}
+                            <span class="shrink-0 text-[#ad873d] sm:hidden">
+                                ←
+                            </span>
+                        </div>
+
+                        @if($user->member->name_en)
+                            <h4 class="mt-1 truncate text-xs text-left text-[#8d7650]">
+                                {{ $user->member->name_en }}
+                            </h4>
+                        @endif
+
+                        <hr class="my-2 border-[#e7e1d6] sm:my-3">
+                        <p class="line-clamp-2 text-xs leading-6 text-gray-500">
                             {{ $user->member->activities }}
-                        </h5>
+                        </p>
+                        <span class="mt-2 inline-block text-[10px] text-[#ad873d] sm:hidden">
+                            مشاهده آثار هنرمند
+                        </span>
                     </div>
                 </a>
             </article>
